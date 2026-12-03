@@ -50,4 +50,6 @@ Every ending screen shows its theme and a discussion question.
 - `node tools/flowchart.js` regenerates the flowchart files from the game's own story data.
 
 ## Playable link
-See the link shared with this project (Claude artifact or GitHub Pages: `https://qg5mx75-bot.github.io/my-first-site/`).
+**https://claude.ai/artifact/Mg1CQZhFPVgavjPxbPAns1**
+
+Once GitHub Pages is enabled for this repository, it will also be at `https://qg5mx75-bot.github.io/my-first-site/`.
