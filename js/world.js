@@ -114,6 +114,23 @@ window.WORLD = (function () {
       c.fillStyle = 'rgba(120,120,140,0.2)'; c.beginPath(); c.ellipse(30, 22, 14, 16, 0, Math.PI * 1.2, Math.PI * 1.9); c.fill();
       c.strokeStyle = 'rgba(120,120,140,0.35)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(1, 24); c.lineTo(47, 24); c.stroke();
     });
+    // the guide's own uniform: dark jumper, crimson armband, silver buttons, peaked cap
+    canvasTex('torsoG', 58, 82, c => {
+      rr(c, 2, 2, 54, 78, 16); c.fillStyle = '#262b3d'; c.fill();
+      c.save(); c.clip(); c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(38, 0, 20, 82); c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(2, 0, 9, 82);
+      c.fillStyle = '#121522'; c.fillRect(2, 62, 56, 8); c.fillStyle = '#c9a54a'; c.fillRect(26, 62, 8, 8); c.restore();
+      c.fillStyle = '#1a1e2c'; c.beginPath(); c.moveTo(14, 2); c.lineTo(29, 16); c.lineTo(44, 2); c.fill();
+      c.fillStyle = '#c9ced8'; [24, 36, 48].forEach(y => { c.beginPath(); c.arc(29, y, 2.2, 0, 7); c.fill(); });
+    });
+    canvasTex('armG', 18, 64, c => { rr(c, 2, 0, 14, 52, 7); c.fillStyle = '#23283a'; c.fill(); c.fillStyle = '#9e2636'; c.fillRect(2, 12, 14, 8); c.fillStyle = '#8a5838'; c.beginPath(); c.arc(9, 55, 7.5, 0, 7); c.fill(); });
+    canvasTex('legG', 22, 74, c => { rr(c, 1, 0, 20, 64, 8); c.fillStyle = '#1c2030'; c.fill(); rr(c, 0, 56, 22, 16, 6); c.fillStyle = '#0e0e12'; c.fill(); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(4, 58, 14, 2); });
+    canvasTex('capG', 56, 34, c => {
+      c.fillStyle = '#1c2030'; c.beginPath(); c.ellipse(26, 24, 22, 20, 0, Math.PI, 0); c.fill(); rr(c, 3, 18, 46, 9, 3); c.fill();
+      c.fillStyle = '#aab4c6'; c.fillRect(4, 19, 44, 4); c.fillStyle = '#0e1018'; c.beginPath(); c.moveTo(40, 24); c.lineTo(56, 30); c.lineTo(38, 30); c.fill();
+      c.fillStyle = '#e6ebf3'; c.beginPath(); c.arc(26, 12, 3, 0, 7); c.fill();
+    });
+    canvasTex('beard', 40, 30, c => { c.fillStyle = '#2a1a12'; c.beginPath(); c.moveTo(4, 2); c.quadraticCurveTo(6, 26, 22, 28); c.quadraticCurveTo(38, 24, 40, 6); c.quadraticCurveTo(28, 14, 20, 12); c.quadraticCurveTo(10, 12, 4, 2); c.fill(); });
+    canvasTex('mustache', 22, 10, c => { c.fillStyle = '#2a1a12'; c.beginPath(); c.moveTo(1, 6); c.quadraticCurveTo(11, -2, 21, 6); c.quadraticCurveTo(11, 4, 1, 6); c.fill(); });
     canvasTex('whistle', 20, 26, c => {
       const g = c.createLinearGradient(0, 0, 20, 20); g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#b8c0cc'); g.addColorStop(1, '#6d7684'); c.fillStyle = g;
       c.beginPath(); c.arc(9, 16, 8, 0, 7); c.fill(); c.fillRect(9, 8, 10, 7); c.strokeStyle = '#ccd3dc'; c.beginPath(); c.moveTo(9, 8); c.lineTo(4, 0); c.stroke();
@@ -250,14 +267,18 @@ window.WORLD = (function () {
     const k = 1; const c = S.add.container(0, 0); const body = S.add.container(0, 0);
     const sh = S.add.image(0, 0, 'shadow').setScale(1.4, 0.35);
     const face = 'face' + (opts.face != null ? opts.face : Math.floor(Math.random() * 5));
-    const legB = S.add.image(-6, -78, 'leg').setOrigin(0.5, 0);
-    const armB = S.add.image(-8, -142, 'arm').setOrigin(0.5, 0.06);
-    const torso = S.add.image(0, -114, 'torso');
+    const G = opts.guide;
+    const legB = S.add.image(-6, -78, G ? 'legG' : 'leg').setOrigin(0.5, 0);
+    const armB = S.add.image(-8, -142, G ? 'armG' : 'arm').setOrigin(0.5, 0.06);
+    const torso = S.add.image(0, G ? -116 : -114, G ? 'torsoG' : 'torso');
     const head = S.add.image(3, -168, face);
-    const cap = S.add.image(1, -183, 'cap');
-    const legF = S.add.image(6, -78, 'leg').setOrigin(0.5, 0);
-    const armF = S.add.image(8, -142, 'arm').setOrigin(0.5, 0.06);
-    const parts = [legB, armB, torso, head, cap, legF, armF];
+    const hair = [];
+    if (opts.beard) hair.push(S.add.image(6, -156, 'beard'));
+    if (opts.mustache) hair.push(S.add.image(12, -163, 'mustache'));
+    const cap = S.add.image(G ? 4 : 1, G ? -184 : -183, G ? 'capG' : 'cap');
+    const legF = S.add.image(6, -78, G ? 'legG' : 'leg').setOrigin(0.5, 0);
+    const armF = S.add.image(8, -142, G ? 'armG' : 'arm').setOrigin(0.5, 0.06);
+    const parts = [legB, armB, torso, head, ...hair, cap, legF, armF];
     body.add(parts);
     let whistle = null, glint = null;
     if (opts.guide) {
@@ -265,10 +286,12 @@ window.WORLD = (function () {
       body.add([whistle, glint]);
     }
     let ring = null;
+    const halo = S.add.image(0, -100, 'glow').setScale(2.2, 2.8).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setTint(0xffd98a);
+    c.add(halo);
     if (opts.player) { ring = S.add.image(0, -2, 'glow').setScale(1.3, 0.28).setTint(0xffd98a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.8); c.add(ring); }
     c.add([sh, body]);
-    const p = { id, c, body, parts, sh, legB, legF, armB, armF, head, cap, whistle, glint, ring, player: !!opts.player, guide: !!opts.guide,
-      slot: opts.slot, row: opts.row || 0, active: true, mode: 'slot', x: 0, y: 0, phase: Math.random() * 7, walk: 0, dir: 1, scaleK: opts.guide ? 1.36 : 1,
+    const p = { id, c, body, parts, sh, halo, legB, legF, armB, armF, head, cap, whistle, glint, ring, player: !!opts.player, guide: !!opts.guide,
+      slot: opts.slot, row: opts.row || 0, active: true, mode: 'slot', x: 0, y: 0, phase: Math.random() * 7, walk: 0, dir: 1, scaleK: opts.guide ? 1.42 : (opts.player ? 1 : 0.93 + Math.random() * 0.13),
       jit: Math.random() * 7, pose: 'stand', dark: (opts.row === 0 ? 0.86 : opts.row === 1 ? 0.93 : 1) };
     if (opts.player) { legB.setTint(0xffffff); }
     return p;
@@ -278,7 +301,7 @@ window.WORLD = (function () {
     const faces = [0, 1, 2, 3, 4, 1, 0, 2, 4, 3, 1, 0, 2, 3, 4, 2, 1, 0];
     for (let i = 0; i < 18; i++) {
       const row = Math.floor(i / 6);
-      O.people.push(makePerson('p' + i, { slot: i % 6, row, face: faces[i], player: i === 15 }));
+      O.people.push(makePerson('p' + i, { slot: i % 6, row, face: faces[i], player: i === 15, beard: [2, 7, 11, 16].includes(i), mustache: [4, 9, 13, 14, 17].includes(i) }));
     }
     O.guide = makePerson('guide', { guide: true, face: 3 });
     O.guide.mode = 'guide';
@@ -349,7 +372,7 @@ window.WORLD = (function () {
       p.c.setScale(scl * p.dir, scl);
       p.c.x = p.x; p.c.y = p.y; p.c.setDepth(10 + p.y / 1000 + (p.zBoost || 0));
       // tint by ambient (+ lamp)
-      let tint = lerpC(0x000000, amb, p.dark);
+      let tint = lerpC(0x000000, amb, p.dark * (W$.speaker && W$.speaker !== p && !p.guide ? 0.78 : 1));
       if (lampOn) { const d = Math.abs(p.x - O.lamp.x) / (M.charH * 3.5); const f = clamp(1 - d, 0, 1) * O.lampGlow.alpha; tint = lerpC(tint, 0xffc890, f * 0.75); }
       if (p.tintCache !== tint) { p.parts.forEach(q => q.setTint(tint)); if (p.whistle) p.whistle.setTint(lerpC(tint, 0xffffff, 0.5)); p.tintCache = tint; }
       // shadow
@@ -357,6 +380,7 @@ window.WORLD = (function () {
       const len = 1 + (1 - elev) * 2.6; const dirx = Math.sign(p.x - sunInfo.x) || 1;
       p.sh.setScale(1.3 * len, 0.32); p.sh.x = dirx * (len - 1) * 30 * p.dir; p.sh.setAlpha(0.15 + day * 0.6);
       if (p.ring) p.ring.setAlpha(0.45 + Math.sin(time * 2.2) * 0.2);
+      const sp = W$.speaker === p; p.halo.setAlpha(p.halo.alpha + ((sp ? 0.55 + Math.sin(time * 3) * 0.1 : 0) - p.halo.alpha) * Math.min(1, dt * 5));
     }
   }
 
@@ -412,7 +436,7 @@ window.WORLD = (function () {
     const n = smooth(0.72, 0.86, t) * (1 - smooth(1.0, 1.08, t)) + (t < 0.08 ? 1 - smooth(0.0, 0.08, t) : 0);
     W$.nightness = n;
     const mp = clamp((t - 0.8) / 0.25, 0, 1);
-    O.moon.setPosition(M.W * (0.78 - mp * 0.15), M.horizonY - Math.sin(mp * Math.PI * 0.6) * (M.horizonY - M.H * 0.12)).setDisplaySize(M.charH * 0.55, M.charH * 0.55).setAlpha(n);
+    O.moon.setPosition(M.W * (0.9 - mp * 0.08), M.horizonY - Math.sin(mp * Math.PI * 0.6) * (M.horizonY - M.H * 0.12)).setDisplaySize(M.charH * 0.55, M.charH * 0.55).setAlpha(n);
     O.moonGlow.setPosition(O.moon.x, O.moon.y).setDisplaySize(M.charH * 3, M.charH * 3).setAlpha(n * 0.35);
     window.SFX && SFX.setAmbience(day, W$.wind);
   }
@@ -481,7 +505,18 @@ window.WORLD = (function () {
 
   // ---------- public helpers ----------
   W$.setSpeed = v => { speedTarget = v; };
-  W$.screenPos = p => ({ x: p.c.x, y: p.c.y - M.charH * p.scaleK * (p.mode === 'world' ? (p.ws || 1) : rowScale(p.row)) * 1.05 });
+  W$.toScreen = (x, y) => { const cam = S.cameras.main; return { x: (x - cam.midPoint.x) * cam.zoom + M.W / 2, y: (y - cam.midPoint.y) * cam.zoom + M.H / 2 }; };
+  W$.screenPos = p => W$.toScreen(p.c.x, p.c.y - M.charH * p.scaleK * (p.mode === 'world' ? (p.ws || 1) : rowScale(p.row)) * 1.05 * (p.depthScale || 1));
+  // cinematic camera: zoom toward whoever is speaking
+  W$.focusOn = (p, strong) => {
+    const cam = S.cameras.main; W$.speaker = p || null;
+    if (W$.calm || W$.mode === 'camp' || W$.noFocus) { document.body.classList.remove('cine'); if (cam.zoom !== 1) { cam.zoomTo(1, D(400)); cam.pan(M.W / 2, M.H / 2, D(400)); } return; }
+    document.body.classList.toggle('cine', !!p);
+    if (!p) { cam.pan(M.W / 2, M.H / 2, D(700), 'Sine.easeInOut', true); cam.zoomTo(1, D(700), 'Sine.easeInOut', true); return; }
+    const z = M.portrait ? 1.55 : 1.4; const hw = M.W / (2 * z), hh = M.H / (2 * z);
+    const tx = clamp(p.c.x, hw, M.W - hw); const ty = clamp(p.c.y - M.charH * 0.9 + (M.portrait ? M.H * 0.08 : M.H * 0.12) / z, hh, M.H - hh);
+    cam.pan(tx, ty, D(700), 'Sine.easeInOut', true); cam.zoomTo(z, D(700), 'Sine.easeInOut', true);
+  };
   W$.showCast = (on) => {
     O.people.forEach(p => { p.c.setVisible(on && p.active); if (on && p.mode === 'slot' && p.x === 0) { const pos = slotPositions().get(p); if (pos) { p.x = pos.x; p.y = pos.y; } } });
   };
@@ -489,6 +524,7 @@ window.WORLD = (function () {
     O.people.forEach(p => { p.active = true; p.mode = 'slot'; p.pose = 'stand'; p.dir = 1; p.forceWalk = null; p.x = 0; p.c.setAlpha(1); p.depthScale = 1; p.zBoost = 0; p.c.setVisible(false); p.body.setRotation(0); });
     O.guide.mode = 'guide'; O.guide.pose = 'stand'; O.guide.dir = 1; O.guide.c.setVisible(false); O.guide.c.setAlpha(1); O.guide.forceWalk = null;
     O.van.setVisible(false); O.vanState.mode = 'home'; O.vanState.speed = 0; O.vanState.lightsOn = false; O.van.setAlpha(1); O.van.setScale(M.vanW / 320);
+    W$.speaker = null; S.cameras.main.setZoom(1).centerOn(M.W / 2, M.H / 2); document.body.classList.remove('cine');
     W$.mode = 'march'; W$.camX = 0; W$.formationShift = 0; W$.starBoost = 1; W$.wind = 0.4;
     ['rock', 'hill', 'lamp', 'lampGlow', 'lampHalo', 'tracks'].forEach(k => O[k].setVisible(false)); O.tracks.setAlpha(1);
     speedTarget = 0; W$.speed = 0; W$.slowmo = 1; W$.frozen = false;
@@ -565,6 +601,7 @@ window.WORLD = (function () {
   };
   W$.freeze = async (ms) => { W$.frozen = true; S.tweens.pauseAll(); await new Promise(r => setTimeout(r, D(ms))); S.tweens.resumeAll(); W$.frozen = false; };
   W$.slowMo = async (ms) => { W$.slowmo = 0.25; S.tweens.timeScale = 0.25; await new Promise(r => setTimeout(r, D(ms))); W$.slowmo = 1; S.tweens.timeScale = 1; };
+  W$.resetCam = () => { W$.speaker = null; S.cameras.main.setZoom(1).centerOn(M.W / 2, M.H / 2); document.body.classList.remove('cine'); };
   W$.holdVan = () => { O.vanState.mode = 'hold'; };
   W$.showTracks = (on) => O.tracks.setVisible(on);
   W$.fadeTracks = (ms) => W$.tween({ targets: O.tracks, alpha: 0, duration: ms });

@@ -1,5 +1,7 @@
 # Under a Starlit Sky: an interactive narrative game
 
+**by Shorouq Al-Abri**
+
 A choice-driven browser game based on Naguib Mahfouz's short story **“Under a Starlit Sky”** (translated by Rasheed El-Enany, in *Modern Arabic Fiction: An Anthology*, ed. Salma Khadra Jayyusi). You play as one of the participants in the desert race, the first-person narrator.
 
 **Play it:** open `index.html` in any modern browser (double-click it). No installation is needed. The published link is listed under “Playable link” below.
@@ -15,6 +17,8 @@ A choice-driven browser game based on Naguib Mahfouz's short story **“Under a 
   4. **Night run**: dodge pits and rocks in a small circle of starlight while following the guide's silhouette.
   5. **Five schools of thought**: walk freely through the dark camp, listen to the five groups and join one (this is the final choice).
 - **Meters:** Will (starts at 10), Dignity (5) and Obedience (0), each on a scale of 0 to 10.
+- **Cinematic dialogue (inspired by Baldur's Gate 3):** every speaker has a drawn portrait, a name plate and their own colour. The camera zooms in on whoever is talking, and letterbox bars frame the key moments. Each chapter opens with a title card.
+- **Dice checks:** some choices are marked [WILL], [DIGNITY] or [OBEDIENCE] with a d20 icon. A d20 is rolled against your current meter, and the result changes the scene.
 - **Story map:** a flowchart of every path that highlights the paths you have taken. Endings you find are saved in your browser.
 
 ## Structure: 7 decision points, 8 endings

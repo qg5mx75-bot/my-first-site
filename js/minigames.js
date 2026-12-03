@@ -4,7 +4,7 @@ window.MG = (function () {
   const rnd = (a, b) => a + Math.random() * (b - a);
 
   function panel(title, help, html) {
-    UI.hideNarr();
+    UI.hideNarr(); WORLD.resetCam();
     $('mg-title').textContent = title; $('mg-help').innerHTML = help; $('mg-body').innerHTML = html;
     $('mg').classList.remove('hidden');
     let skipFn = null; const skipBtn = $('mg-skip');
@@ -278,7 +278,7 @@ window.MG = (function () {
       groups.forEach(g => {
         g.members.forEach((p, j) => { p.mode = 'world'; p.wx = g.wx + (j - (g.members.length - 1) / 2) * M.charH * 0.38; p.wy = M.groundY + (j % 2) * M.charH * 0.1; p.ws = 0.98; p.pose = 'talk'; p.dir = j % 2 ? -1 : 1; });
         g.glow = S.add.image(0, 0, 'glow').setTint(g.col).setBlendMode(Phaser.BlendModes.ADD).setDepth(9).setAlpha(0.5);
-        g.tag = document.createElement('div'); g.tag.className = 'tag'; g.tag.style.color = g.css; g.tag.textContent = g.name; $('bubbles').appendChild(g.tag);
+        g.tag = document.createElement('div'); g.tag.className = 'gtag'; g.tag.style.color = g.css; g.tag.textContent = g.name; $('bubbles').appendChild(g.tag);
         g.li = 0; g.next = Math.random() * 2;
       });
       me.mode = 'world'; me.wx = cx; me.wy = M.groundY + M.charH * 0.16; me.ws = 1.05; me.pose = 'stand'; me.forceWalk = 0;

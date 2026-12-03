@@ -121,10 +121,22 @@ window.SFX = (function () {
   const match = () => { if (!ctx) return; const t = now(); const s = noise(); const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2500; const g = ctx.createGain(); env(g, t, 0.005, 0.3, 0.35); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + 0.5); };
   const laugh = () => { for (let i = 0; i < 4; i++) tone(240 - i * 12, 0.09, 'sawtooth', 0.035, i * 0.13); };
 
+  const VOICE = { guide: 95, you: 150, man: 130, neighbour: 165, runner: 190, youth: 175, crowd: 120, weary: 115 };
+  let lastVoice = 0;
+  function voice(who) {
+    if (!ctx || muted) return; const t = now(); if (t - lastVoice < 0.07) return; lastVoice = t;
+    const f = (VOICE[who] || 140) * (0.9 + Math.random() * 0.25);
+    const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * (0.85 + Math.random() * 0.3), t + 0.08);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 500 + Math.random() * 700; bp.Q.value = 2.5;
+    const g = ctx.createGain(); env(g, t, 0.01, 0.035, 0.08); o.connect(bp); bp.connect(g); g.connect(master); o.start(t); o.stop(t + 0.12);
+  }
+  function dice() { if (!ctx) return; for (let i = 0; i < 9; i++) { const t = now() + i * 0.1 + Math.random() * 0.04; const s = noise(); const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2200 + Math.random() * 1800; f.Q.value = 6; const g = ctx.createGain(); env(g, t, 0.002, 0.25, 0.05); s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random()); s.stop(t + 0.08); } }
+  const tick = () => tone(1800 + Math.random() * 400, 0.03, 'square', 0.015);
+  function gong() { if (!ctx) return; [98, 147, 196.5, 294].forEach((f, i) => tone(f, 2.6 - i * 0.4, 'sine', 0.07 - i * 0.012)); const t = now(); const s = noise(); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400; const g = ctx.createGain(); env(g, t, 0.01, 0.08, 0.6); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + 0.8); }
   function setMuted(m) {
     muted = m; try { localStorage.setItem('starlit.muted', m ? '1' : '0'); } catch (e) {}
     if (master) master.gain.setTargetAtTime(m ? 0 : 0.8, now(), 0.1);
   }
   return { init, setAmbience, step, whistle, engineStart, engineLevel, engineRev, engineStop, roar, slap, click, good, bad, chime, match, laugh,
-    setMuted, isMuted: () => muted };
+    voice, dice, tick, gong, setMuted, isMuted: () => muted };
 })();

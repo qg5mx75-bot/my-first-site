@@ -48,7 +48,7 @@
 
     if (opts.title) {
       out.push(`<text x="${W / 2}" y="54" text-anchor="middle" ${serif} font-size="40" font-weight="700" fill="${C.ink}">Under a Starlit Sky: narrative paths</text>`);
-      out.push(`<text x="${W / 2}" y="84" text-anchor="middle" ${font} font-size="14" fill="${C.sub}">An interactive game based on Naguib Mahfouz’s short story (trans. Rasheed El-Enany) · 7 decision points · 8 endings</text>`);
+      out.push(`<text x="${W / 2}" y="84" text-anchor="middle" ${font} font-size="14" fill="${C.sub}">by Shorouq Al-Abri · after Naguib Mahfouz’s short story (trans. Rasheed El-Enany) · 7 decision points · 8 endings</text>`);
       const lg = [['Decision point', C.dec], ['Path (player choice)', C.path], ['Ending', C.end]];
       lg.forEach((l, i) => { const x = 300 + i * 150; out.push(`<rect x="${x}" y="96" width="14" height="10" rx="3" fill="${l[1]}"/><text x="${x + 20}" y="105" ${font} font-size="12" fill="${C.ink}">${l[0]}</text>`); });
     }
