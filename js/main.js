@@ -37,7 +37,8 @@
   };
   const G = t => gesture(guide(), () => UI.say(t, { kind: 'say', who: 'guide', person: guide() }));
   const Q = (who, t, person) => gesture(person, () => UI.say(t, { kind: 'say', who, person }));
-  const check = async (stat, dc, label) => (await UI.roll({ stat, value: st[stat], dc, label })).ok;
+  // No dice: an action succeeds when the matching stat is high enough (dc 11 needs 5, dc 12 needs 6, dc 8 needs 2).
+  const check = (stat, dc) => st[stat] >= dc - 6;
   const TH = t => UI.say(t, { kind: 'think' });
   const T = (t, ms) => UI.thought(t, ms);
   const wait = ms => WORLD.wait(ms);
@@ -112,7 +113,7 @@
     T('One small word. Who could hear it in all this wind?');
     const i = await decide('D2', 'He waits for an answer…', [
       { id: 'd2a', t: 'Say nothing', h: 'Keep the rule. Eyes straight ahead.' },
-      { id: 'd2c', t: 'Slip him your matchbox', h: 'Help him, without a word.', check: { stat: 'dignity' } },
+      { id: 'd2c', t: 'Slip him your matchbox', h: 'Help him, without a word.' },
       { id: 'd2b', t: 'Whisper back “Sorry, I don’t have one”', h: 'Only a few small, polite words.', short: 'Whisper back' }]);
     if (i === 0) {
       adjust({ obedience: 1, dignity: -1 });
@@ -173,7 +174,7 @@
     await G('To the van!');
     const i = await decide('D3', 'The guide runs on. What do you do?', [
       { id: 'd3a', t: 'Keep running', h: 'The race is the race.' },
-      { id: 'd3c', t: 'Slow down, look back, then run on', h: 'At least, see him.', short: 'Look back, run on', check: { stat: 'will' } },
+      { id: 'd3c', t: 'Slow down, look back, then run on', h: 'At least, see him.', short: 'Look back, run on' },
       { id: 'd3b', t: 'Stop and give him your hand', h: 'Kindness is not on the card.', short: 'Give him your hand' }]);
     if (i === 0) {
       adjust({ will: -3, obedience: 1 });
@@ -254,8 +255,8 @@
     await N('Two young men suffered a disintegration of the will. They gave up the race of their own accord.');
     T('Is this man immune to the tiredness we feel? Why does he seem as if he belongs to a superhuman race?', 7000);
     const i = await decide('D5', 'They turn toward the van. And you?', [
-      { id: 'd5b', t: 'Keep going for the pride of winning', h: 'Something to be proud of for life.', short: 'Go on for pride', check: { stat: 'will' } },
-      { id: 'd5c', t: 'Keep going just to see how it ends', h: 'The prize no longer matters.', short: 'Go on to see the end', check: { stat: 'will' } },
+      { id: 'd5b', t: 'Keep going for the pride of winning', h: 'Something to be proud of for life.', short: 'Go on for pride' },
+      { id: 'd5c', t: 'Keep going just to see how it ends', h: 'The prize no longer matters.', short: 'Go on to see the end' },
       { id: 'd5a', t: 'Walk to the van with them', h: 'Let the will give way.', short: 'Walk to the van' }]);
     if (i === 2) {
       WORLD.setSpeed(0);
@@ -310,8 +311,8 @@
     await N('Suddenly our pent-up fury exploded. We no longer cared for the race or the rules.');
     const i = await decide('D6', 'The camp roars around you. What do you do?', [
       { id: 'd6a', t: 'Stay silent', h: 'Keep your head down.' },
-      { id: 'd6b', t: 'Shout “We will not be insulted!”', h: 'Add your voice to theirs.', short: 'Shout', check: { stat: 'dignity' } },
-      { id: 'd6c', t: 'Step between the guide and the fallen youth', h: 'Put your body in the way.', short: 'Step between them', check: { stat: 'will' } }]);
+      { id: 'd6b', t: 'Shout “We will not be insulted!”', h: 'Add your voice to theirs.', short: 'Shout' },
+      { id: 'd6c', t: 'Step between the guide and the fallen youth', h: 'Put your body in the way.', short: 'Step between them' }]);
     st.stance = ['silent', 'voice', 'shield'][i];
     if (i === 0) { adjust({ obedience: 1, dignity: -2 }); me().pose = 'stand'; T('My mouth is dry. My silence feels like his rules, still living inside me.'); }
     else if (i === 1) {

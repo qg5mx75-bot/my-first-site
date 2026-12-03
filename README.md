@@ -10,15 +10,15 @@ A choice-driven browser game based on Naguib Mahfouz's short story **“Under a 
 - **Mouse / touch:** tap a choice card. Tap the narration box (or anywhere on the desert) to continue.
 - **Keyboard:** `1` `2` `3` choose · `Space` / `Enter` continue · `M` mute · `Esc` closes windows.
 - Sign the race card, write your guess for the oasis, and try to stay in the race.
-- Five short **mini-games** (20–40 seconds each, all skippable). Failing never blocks the story; it changes your meters and the text:
-  1. **The Silence**: hold to bite your tongue while temptations appear, without letting the urge to speak overflow. Watch the guide's “third eye”.
-  2. **“Copy me!”**: a rhythm run. Tap in time with the guide's steps while the heat drains your stamina.
-  3. **Lunch at the great rock**: drag the bread, chips, tomato, cold meat, orange and water to eat, while the smoker and the laugher are sent to the van.
-  4. **Night run**: dodge pits and rocks in a small circle of starlight while following the guide's silhouette.
-  5. **Five schools of thought**: walk freely through the dark camp, listen to the five groups and join one (this is the final choice).
+- Five short **mini-games** (12–15 seconds each, all skippable). Each opens with a one-line goal, a 3-2-1 countdown and a big GO, and ends with a result card. Failing never blocks the story; it changes your meters and the text:
+  1. **The Silence**: hold the button (or Space) whenever someone tempts you to speak. Don't let go while the guide is watching.
+  2. **“Copy me!”**: tap on the beat (Space or tap) as the steps reach the ring. PERFECT / GOOD / MISS, with a combo counter.
+  3. **Lunch at the great rock**: food pops up on six plates; tap it (or press 1–6) before it disappears.
+  4. **Night run**: “RUN!”. Move left and right to dodge the pits (three hearts) and grab the water drops.
+  5. **Five schools of thought**: tap a group (or walk with the arrows) to hear it, then press Join (this is the final choice).
 - **Meters:** Will (starts at 10), Dignity (5) and Obedience (0), each on a scale of 0 to 10.
 - **Cinematic dialogue (inspired by Baldur's Gate 3):** every speaker has a drawn portrait, a name plate and their own colour. The camera zooms in on whoever is talking, and letterbox bars frame the key moments. Each chapter opens with a title card.
-- **Dice checks:** some choices are marked [WILL], [DIGNITY] or [OBEDIENCE] with a d20 icon. A d20 is rolled against your current meter, and the result changes the scene.
+- **Meter checks (no dice):** some moments succeed or fail depending on how high the matching meter is.
 - **Story map:** a flowchart of every path that highlights the paths you have taken. Endings you find are saved in your browser.
 
 ## Structure: 7 decision points, 8 endings

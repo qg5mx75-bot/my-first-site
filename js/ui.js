@@ -1,4 +1,4 @@
-// DOM interface: dialogue with portraits, choices, dice checks, chapter cards, thoughts, meters, bubbles, keys.
+// DOM interface: dialogue with portraits, choices, chapter cards, thoughts, meters, bubbles, keys.
 window.UI = (function () {
   const $ = id => document.getElementById(id);
   const U = { auto: false, fast: false, playerName: 'You' };
@@ -52,7 +52,7 @@ window.UI = (function () {
     };
     const keys = { down: e => { if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { if (!e.repeat) advance(); return true; } return false; } };
     const click = () => advance();
-    const stageClick = (e) => { if (e.target.closest('button,#hud,#mg,#narr,.screen,#dice')) return; advance(); };
+    const stageClick = (e) => { if (e.target.closest('button,#hud,#mg,#narr,.screen')) return; advance(); };
     function cleanup() { U.popKeys(keys); box.removeEventListener('click', click); document.removeEventListener('pointerup', stageClick); clearTimeout(autoT); }
     U.pushKeys(keys); box.addEventListener('click', click);
     setTimeout(() => document.addEventListener('pointerup', stageClick), 50);
@@ -69,7 +69,6 @@ window.UI = (function () {
   };
 
   // ---------- choices (inside the dialogue frame) ----------
-  const DICE_IC = '<svg class="dice-ic" viewBox="0 0 100 100"><polygon points="50,5 92,28 92,72 50,95 8,72 8,28"/><polygon points="50,25 74,64 26,64"/></svg>';
   U.choose = (prompt, options, who) => new Promise(resolve => {
     const box = $('narr'), list = $('choices');
     box.classList.remove('hidden', 'talking'); box.classList.add('ready', 'choosing');
@@ -81,8 +80,7 @@ window.UI = (function () {
       const li = document.createElement('li'); li.style.animationDelay = (i * 0.09) + 's';
       const b = document.createElement('button'); b.className = 'choice';
       let tag = '';
-      if (o.check) tag = `<span class="tag ${o.check.stat}">${o.check.stat.toUpperCase()}${DICE_IC}</span>`;
-      else if (o.tag) tag = `<span class="tag ${o.tag}">${o.tag === 'end' ? 'RISK' : o.tag.toUpperCase()}</span>`;
+      if (o.tag) tag = `<span class="tag ${o.tag}">${o.tag === 'end' ? 'RISK' : o.tag.toUpperCase()}</span>`;
       b.innerHTML = `<span class="n">${i + 1}.</span><span>${tag ? tag + ' ' : ''}<span class="t"></span>${o.h ? '<span class="h"></span>' : ''}</span>`;
       b.querySelector('.t').textContent = o.t; if (o.h) b.querySelector('.h').textContent = o.h;
       b.addEventListener('click', (e) => { e.stopPropagation(); pick(i); }); li.appendChild(b); list.appendChild(li); return b;
@@ -94,32 +92,6 @@ window.UI = (function () {
       if (picked) return; picked = true; U.popKeys(keys); btns[i].classList.add('picked'); window.SFX && SFX.click();
       setTimeout(() => { list.classList.add('hidden'); list.innerHTML = ''; box.classList.remove('choosing'); resolve(i); }, U.fast ? 10 : 420);
     }
-  });
-
-  // ---------- dice check (d20 + modifier vs DC) ----------
-  const STAT_COL = { will: 'var(--will)', dignity: 'var(--dig)', obedience: 'var(--obe)' };
-  U.roll = ({ stat, value, dc, label }) => new Promise(resolve => {
-    const mod = Math.floor((value - 5) / 2);
-    const roll = 1 + Math.floor(Math.random() * 20); const total = roll + mod;
-    const ok = roll === 20 || (roll !== 1 && total >= dc);
-    const d = $('dice'); d.classList.remove('hidden'); d.style.setProperty('--dk', STAT_COL[stat]);
-    d.querySelector('.dice-kind').textContent = `${stat.toUpperCase()} CHECK · DC ${dc}`;
-    d.querySelector('.dice-label').textContent = label;
-    const num = d.querySelector('.d-num'), die = d.querySelector('.d20'), math = d.querySelector('.dice-math'), res = d.querySelector('.dice-res');
-    math.textContent = `Your ${stat}: ${value} → modifier ${mod >= 0 ? '+' : '−'}${Math.abs(mod)}`; res.textContent = ''; res.className = 'dice-res';
-    die.classList.add('rolling'); window.SFX && SFX.dice();
-    let k = 0; const spin = setInterval(() => { num.textContent = 1 + Math.floor(Math.random() * 20); if (++k % 3 === 0 && window.SFX) SFX.tick(); }, 60);
-    const land = () => {
-      clearInterval(spin); die.classList.remove('rolling'); num.textContent = roll;
-      math.textContent = `Rolled ${roll} ${mod >= 0 ? '+' : '−'} ${Math.abs(mod)} = ${total}  (needed ${dc})${roll === 20 ? ' · natural 20!' : roll === 1 ? ' · natural 1!' : ''}`;
-      res.textContent = ok ? 'SUCCESS' : 'FAILURE'; res.classList.add(ok ? 'ok' : 'no');
-      window.SFX && (ok ? SFX.good() : SFX.bad());
-      const close = () => { clearTimeout(t); U.popKeys(keys); d.removeEventListener('click', close); d.classList.add('hidden'); resolve({ ok, roll, total, mod }); };
-      const keys = { down: e => { if (e.key === ' ' || e.key === 'Enter') { close(); return true; } return true; } };
-      U.pushKeys(keys); d.addEventListener('click', close);
-      const t = setTimeout(close, U.fast ? 20 : 2600);
-    };
-    setTimeout(land, U.fast ? 10 : 1300);
   });
 
   // ---------- chapter card ----------
