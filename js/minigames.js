@@ -47,10 +47,10 @@ window.MG = (function () {
       UI.pushKeys(keys);
       const people = WORLD.activePeople().filter(p => !p.player);
       const temptations = [
-        () => ({ kind: 'whisper', b: UI.bubble(people[Math.floor(Math.random() * people.length)], 'Psst… psst…', 0), msg: 'A neighbour whispers. Answer him?' }),
+        () => ({ kind: 'whisper', b: UI.bubble(people[Math.floor(Math.random() * people.length)], 'Psst… psst…', 0, null, 'neighbour'), msg: 'A neighbour whispers. Answer him?' }),
         () => ({ kind: 'laugh', b: null, msg: 'Someone trips over his own feet. An itch to laugh rises in your throat…', th: 'Don’t laugh. Don’t laugh.' }),
         () => ({ kind: 'thought', b: null, msg: 'A question burns on your tongue…', th: 'Where is he taking us?! Just ask him!' }),
-        () => ({ kind: 'whisper', b: UI.bubble(people[Math.floor(Math.random() * people.length)], 'Hey… what did you guess?', 0), msg: 'Someone asks about your guess.' })
+        () => ({ kind: 'whisper', b: UI.bubble(people[Math.floor(Math.random() * people.length)], 'Hey… what did you guess?', 0, null, 'neighbour'), msg: 'Someone asks about your guess.' })
       ];
       let ti = 0;
       const finish = () => {
@@ -332,7 +332,7 @@ window.MG = (function () {
           g.tag.style.left = sx + 'px'; g.tag.style.top = (M.groundY + M.charH * 0.32) + 'px';
           g.next -= dt;
           if (g.next <= 0 && g.members.length) {
-            const sp = g.members[g.li % g.members.length]; UI.bubble(sp, g.lines[g.li % g.lines.length], 3000, 'glow'); g.li++; g.next = 3.4 + Math.random() * 1.5;
+            const sp = g.members[g.li % g.members.length]; UI.bubble(sp, g.lines[g.li % g.lines.length], 3000, 'glow'); if (window.VOICES) VOICES.speak(g.lines[g.li % g.lines.length], 'crowd', { soft: true }); g.li++; g.next = 3.4 + Math.random() * 1.5;
           }
         });
         groups.forEach(g => g.glow.setAlpha(g === near ? 0.95 + Math.sin(t * 5) * 0.05 : 0.4));

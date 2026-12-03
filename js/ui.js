@@ -43,7 +43,7 @@ window.UI = (function () {
     const talk = opt.kind === 'say';
     const finish = () => { if (typing) clearInterval(typing); typing = null; el.textContent = full; box.classList.add('ready'); box.classList.remove('talking'); done = true; };
     if (talk) box.classList.add('talking');
-    const spoken = (talk || opt.kind === 'think') && window.VOICES && VOICES.speak(text, who || 'you', { interrupt: true, think: opt.kind === 'think' });
+    const spoken = window.VOICES && VOICES.speak(text, talk || opt.kind === 'think' ? (who || 'you') : 'narrator', { interrupt: true, think: opt.kind === 'think' });
     if (U.fast) finish();
     else typing = setInterval(() => { i += 3; el.textContent = full.slice(0, i); if (talk && !spoken && i % 9 === 0 && window.SFX) SFX.voice(who); if (i >= full.length) finish(); }, 26);
     const advance = () => {

@@ -70,6 +70,8 @@ These agent skills are installed in `.claude/skills/` and guided the polish pass
 | webapp-testing | anthropics/skills | Playwright run of all 8 endings at 3 screen sizes |
 | game-engine | github/awesome-copilot | Game-loop, audio and parallax patterns |
 
-**Character voices:** every character speaks with the browser’s built-in speech engine (Web Speech API), each with its own voice, pitch and pace. Toggle with the speech-bubble button or **V**; **M** mutes everything.
+**Voices:** the narrator and every character are voiced with recorded clips made by the open-source **Kokoro** text-to-speech model (Apache-2.0): a British storyteller for the narrator, a deep British voice for the guide, distinct voices for each participant, and three layered voices for the crowd. Clips live in `audio/voice/` (about 3 MB). Any line without a clip falls back to the browser's speech engine. Toggle with the speech-bubble button or **V**; **M** mutes everything.
+
+To re-record after changing the text: `node tools/voice-lines.js 30` (collects every spoken line by playing random games), then `python tools/make_voices.py <kokoro-v1.0.int8.onnx> <voices-v1.0.bin>` (needs `pip install kokoro-onnx soundfile` and ffmpeg).
 
 All motion respects *Reduce motion* and the system `prefers-reduced-motion` setting.

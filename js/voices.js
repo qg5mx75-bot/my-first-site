@@ -1,8 +1,8 @@
-// Spoken character voices using the browser's built-in speech engine (Web Speech API).
-// Each character gets its own voice, pitch and pace. Narration stays silent so the pace stays quick.
+// Spoken voices. Recorded clips (audio/voice/*.mp3, natural AI voices made with Kokoro) play when a line has one;
+// otherwise characters fall back to the browser's speech engine. The narrator speaks only from recordings.
 window.VOICES = (function () {
   const synth = window.speechSynthesis;
-  const ok = !!(synth && window.SpeechSynthesisUtterance);
+  const ok = !!(synth && window.SpeechSynthesisUtterance); // browser speech, used only as a fallback
   let enabled = true;
   try { enabled = localStorage.getItem('starlit.voices') !== '0'; } catch (e) {}
 
@@ -44,30 +44,63 @@ window.VOICES = (function () {
     const top = ranked.filter(v => score(v) >= score(ranked[0]) - 30);
     return (top.length ? top : ranked)[p.slot % (top.length || ranked.length)];
   };
-  const blocked = () => !ok || !enabled || (window.SFX && SFX.isMuted()) || (window.UI && UI.auto);
-  const clean = t => String(t).replace(/[“”"]/g, '').replace(/…/g, '...').trim();
+  const blocked = () => !enabled || (window.SFX && SFX.isMuted()) || (window.UI && UI.auto);
+  const clean = t => String(t).replace(/[“”"]/g, '').replace(/…/g, '...').replace(/\s+/g, ' ').trim();
+  // stable key for a recorded line: FNV-1a over speaker + text
+  const keyOf = (who, text) => { const s = who + '|' + clean(text); let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
+  const CLIPS = window.VOICE_CLIPS || {};          // key -> true, from js/voice-clips.js
+  const BASE = 'audio/voice/';
 
-  // speak a line; interrupt = cut off whatever is playing (dialogue), otherwise only if quiet (bubbles)
-  function speak(text, who, opts) {
-    opts = opts || {};
-    if (blocked()) return false;
+  // two channels: main (narration + dialogue, interrupts) and side (bubbles + thoughts, never talks over main)
+  const mk = () => { const a = new Audio(); a.preload = 'auto'; return a; };
+  const main = mk(), side = mk();
+  let pendingSide = null;
+  const busy = a => !a.paused && !a.ended;
+  main.addEventListener('ended', () => { if (pendingSide && Date.now() - pendingSide.at < 4000) { const p = pendingSide; pendingSide = null; playOn(side, p.key, p.vol); } else pendingSide = null; });
+  function playOn(a, key, vol) {
+    a.pause(); a.src = BASE + key + '.mp3'; a.volume = vol; a.currentTime = 0;
+    const pr = a.play(); if (pr && pr.catch) pr.catch(() => {});
+  }
+  function synthSpeak(text, who, opts) {
+    if (!ok || who === 'narrator') return false;
     if (!opts.interrupt && synth.speaking) return false;
     if (opts.interrupt) synth.cancel();
     const p = PROFILE[who] || PROFILE.you;
     const u = new SpeechSynthesisUtterance(clean(text));
     const v = pick(who); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
-    u.pitch = p.pitch * (opts.think ? 0.95 : 1);
-    u.rate = p.rate * (opts.think ? 0.92 : 1);
-    u.volume = opts.think ? 0.65 : (opts.soft ? 0.7 : 1);
-    if (opts.onEnd) { u.onend = opts.onEnd; u.onerror = opts.onEnd; }
-    synth.speak(u);
-    return true;
+    u.pitch = p.pitch; u.rate = p.rate * (opts.think ? 0.92 : 1); u.volume = opts.think ? 0.65 : (opts.soft ? 0.7 : 1);
+    synth.speak(u); return true;
   }
-  const stop = () => { if (ok) synth.cancel(); };
-  // iOS needs the first utterance inside a user gesture
-  let primed = false;
-  const prime = () => { if (!ok || primed) return; primed = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } catch (e) {} };
-  const setEnabled = v => { enabled = v; if (!v) stop(); try { localStorage.setItem('starlit.voices', v ? '1' : '0'); } catch (e) {} };
 
-  return { ok, speak, stop, prime, setEnabled, isEnabled: () => enabled && ok };
+  // speak a line; interrupt = main channel (cuts whatever was playing), otherwise side channel
+  function speak(text, who, opts) {
+    opts = opts || {}; who = who || 'narrator';
+    const key = keyOf(who, text);
+    if (window.__voiceCapture) window.__voiceCapture.push({ key, who, text: clean(text) });
+    if (blocked()) return false;
+    if (!CLIPS[key]) return synthSpeak(text, who, opts);
+    const vol = opts.think ? 0.7 : opts.soft ? 0.8 : 1;
+    if (opts.interrupt) { if (ok) synth.cancel(); pendingSide = null; side.pause(); playOn(main, key, vol); return true; }
+    if (busy(side)) return false;
+    if (busy(main)) { pendingSide = { key, vol, at: Date.now() }; return true; }
+    playOn(side, key, vol); return true;
+  }
+  // read several lines one after another on the main channel (ending card)
+  function speakSeq(lines, who) {
+    let i = 0; const next = () => { if (i >= lines.length) { main.removeEventListener('ended', next); return; } speak(lines[i++], who, { interrupt: true }); };
+    main.removeEventListener('ended', main._seq || (() => {})); main._seq = next; main.addEventListener('ended', next); next();
+  }
+  const stop = () => { if (ok) synth.cancel(); main.pause(); side.pause(); pendingSide = null; if (main._seq) main.removeEventListener('ended', main._seq); };
+  // iOS/Safari need audio started inside a user gesture
+  let primed = false;
+  const SILENT = BASE + 'silence.mp3';
+  const prime = () => {
+    if (primed) return; primed = true;
+    try { if (ok) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } } catch (e) {}
+    [main, side].forEach(a => { a.src = SILENT; a.volume = 0; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); });
+  };
+  const setEnabled = v => { enabled = v; if (!v) stop(); try { localStorage.setItem('starlit.voices', v ? '1' : '0'); } catch (e) {} };
+  const hasClips = Object.keys(CLIPS).length > 0;
+
+  return { ok: ok || hasClips, speak, speakSeq, stop, prime, setEnabled, keyOf, isEnabled: () => enabled && (ok || hasClips) };
 })();

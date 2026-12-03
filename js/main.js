@@ -425,6 +425,7 @@
     $('end-path').textContent = 'Your path: ' + st.path.join(' → ') + ' → ' + E.title;
     $('end-found').textContent = `${found.size} of 8 endings found`;
     UI.show('ending'); $('ending').scrollTop = 0;
+    VOICES.speakSeq([...(E.night && st.stance ? [STANCE_LINES[st.stance]] : []), ...paras], 'narrator');
     $('btn-again').focus({ preventScroll: true });
     window.GAME.lastEnding = id;
   }
@@ -485,7 +486,7 @@
   }
   $('btn-sign').addEventListener('click', sign);
   $('sign-name').addEventListener('keydown', e => { if (e.key === 'Enter') sign(); });
-  $('btn-again').addEventListener('click', () => { UI.hide('ending'); cleanupCamp(); toSign(); });
+  $('btn-again').addEventListener('click', () => { VOICES.stop(); UI.hide('ending'); cleanupCamp(); toSign(); });
   function cleanupCamp() {
     if (WORLD.campGroups) { WORLD.campGroups.forEach(g => g.glow && g.glow.destroy()); WORLD.campGroups = null; }
     WORLD.resetCast(); WORLD.setTime(0.93); WORLD.setSpeed(0.25);
