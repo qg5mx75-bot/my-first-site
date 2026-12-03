@@ -43,8 +43,9 @@ window.UI = (function () {
     const talk = opt.kind === 'say';
     const finish = () => { if (typing) clearInterval(typing); typing = null; el.textContent = full; box.classList.add('ready'); box.classList.remove('talking'); done = true; };
     if (talk) box.classList.add('talking');
+    const spoken = (talk || opt.kind === 'think') && window.VOICES && VOICES.speak(text, who || 'you', { interrupt: true, think: opt.kind === 'think' });
     if (U.fast) finish();
-    else typing = setInterval(() => { i += 3; el.textContent = full.slice(0, i); if (talk && i % 9 === 0 && window.SFX) SFX.voice(who); if (i >= full.length) finish(); }, 26);
+    else typing = setInterval(() => { i += 3; el.textContent = full.slice(0, i); if (talk && !spoken && i % 9 === 0 && window.SFX) SFX.voice(who); if (i >= full.length) finish(); }, 26);
     const advance = () => {
       if (!done) { finish(); return; }
       cleanup(); window.SFX && SFX.click(); resolve();
@@ -61,7 +62,7 @@ window.UI = (function () {
   U.hideNarr = () => { $('narr').classList.add('hidden'); WORLD.focusOn && WORLD.focusOn(null); };
 
   // ---------- thoughts ----------
-  U.thought = (text, ms) => {
+  U.thought = (text, ms) => { if (window.VOICES) VOICES.speak(text, 'you', { think: true });
     const d = document.createElement('div'); d.className = 'thought'; d.textContent = text;
     const box = $('thoughts'); box.innerHTML = ''; box.appendChild(d);
     setTimeout(() => d.remove(), (ms || 6000));
@@ -163,6 +164,7 @@ window.UI = (function () {
     const d = document.createElement('div'); d.className = 'bub' + (cls ? ' ' + cls : '');
     if (who && CHARS.C[who]) { const c = CHARS.C[who]; d.style.setProperty('--bc', c.color); const w = document.createElement('span'); w.className = 'who'; w.textContent = who === 'you' ? U.playerName : c.name; d.appendChild(w); }
     d.appendChild(document.createTextNode(text)); $('bubbles').appendChild(d);
+    if (who && !cls && window.VOICES) VOICES.speak(text, who, { soft: true });
     const b = { d, person }; bubs.add(b); positionBubble(b);
     const kill = () => { if (!bubs.has(b)) return; bubs.delete(b); d.style.opacity = 0; setTimeout(() => d.remove(), 400); };
     if (ms !== 0) setTimeout(kill, ms || 2600);

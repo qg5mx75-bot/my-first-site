@@ -70,4 +70,6 @@ These agent skills are installed in `.claude/skills/` and guided the polish pass
 | webapp-testing | anthropics/skills | Playwright run of all 8 endings at 3 screen sizes |
 | game-engine | github/awesome-copilot | Game-loop, audio and parallax patterns |
 
+**Character voices:** every character speaks with the browser’s built-in speech engine (Web Speech API), each with its own voice, pitch and pace. Toggle with the speech-bubble button or **V**; **M** mutes everything.
+
 All motion respects *Reduce motion* and the system `prefers-reduced-motion` setting.

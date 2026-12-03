@@ -402,3 +402,4 @@ body.calm #you-mark svg,body.calm #you-mark .nm{animation:none}
 #you-mark .beam{top:-34px;width:34px;height:34px}
 body.calm .ev{animation:thoughtCalm 1.9s forwards!important}
 body.calm .sfloat{animation:thoughtCalm 1.6s forwards!important}
+#btn-voice .x{display:none}#btn-voice.off .x{display:inline}#btn-voice.off .wave{display:none}#btn-voice .wave{stroke-width:3;stroke-linecap:round}

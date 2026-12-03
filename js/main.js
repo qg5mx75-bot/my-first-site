@@ -487,8 +487,12 @@
   setCalm(reduce);
   $('btn-motion').addEventListener('click', () => setCalm(!WORLD.calm));
   $('btn-mute').setAttribute('aria-pressed', SFX.isMuted());
-  $('btn-mute').addEventListener('click', () => { SFX.init(); const m = !SFX.isMuted(); SFX.setMuted(m); $('btn-mute').setAttribute('aria-pressed', m); });
-  const unlock = () => { SFX.init(); };
+  $('btn-mute').addEventListener('click', () => { SFX.init(); const m = !SFX.isMuted(); SFX.setMuted(m); if (m) VOICES.stop(); $('btn-mute').setAttribute('aria-pressed', m); });
+  const unlock = () => { SFX.init(); VOICES.prime(); };
+  const setVoice = v => { VOICES.setEnabled(v); $('btn-voice').setAttribute('aria-pressed', v); $('btn-voice').classList.toggle('off', !v); };
+  if (!VOICES.ok) $('btn-voice').hidden = true; else setVoice(VOICES.isEnabled());
+  $('btn-voice').addEventListener('click', () => setVoice(!VOICES.isEnabled()));
+  document.addEventListener('keydown', e => { if ((e.key === 'v' || e.key === 'V') && !e.target.closest('input')) setVoice(!VOICES.isEnabled()); });
   document.addEventListener('pointerdown', unlock, { once: false }); document.addEventListener('keydown', unlock);
 
   // title letters: split for a staggered entrance (aria-label keeps it readable)
