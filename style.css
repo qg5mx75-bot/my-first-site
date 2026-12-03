@@ -226,11 +226,11 @@ body.cine #letterbox i{height:7vh}
 .title-inner>:nth-child(2){animation-delay:.15s}.title-inner>:nth-child(3){animation-delay:.3s}.title-inner>:nth-child(4){animation-delay:.45s}
 .title-inner>:nth-child(5){animation-delay:.7s}.title-inner>:nth-child(6){animation-delay:.85s}.title-inner>:nth-child(n+7){animation-delay:1s}
 @keyframes rise{from{opacity:0;transform:translateY(22px)}}
-.kicker{font:600 12px var(--display);letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin:0 0 6px}
+.kicker{font:italic 500 clamp(15px,1.8vw,18px)/1.3 var(--serif);letter-spacing:.02em;color:var(--gold);margin:0 0 6px}
 h1{font:700 clamp(46px,9.5vw,104px)/.95 var(--display);margin:4px 0;color:#fff4dc;letter-spacing:.02em;
   text-shadow:0 0 50px rgba(243,207,122,.35),0 4px 0 rgba(0,0,0,.35)}
-h1 span{display:block}h1 span:first-child{font-size:.48em;letter-spacing:.3em;color:var(--gold2);margin-bottom:6px}
-h1 span:last-child{background:linear-gradient(180deg,#fff8e6 30%,#f3cf7a 75%,#b8862e);-webkit-background-clip:text;background-clip:text;color:transparent;
+h1>span{display:block}h1>span:first-child{font-size:.48em;letter-spacing:.3em;color:var(--gold2);margin-bottom:6px}
+h1>span:last-child{background:linear-gradient(180deg,#fff8e6 30%,#f3cf7a 75%,#b8862e);-webkit-background-clip:text;background-clip:text;color:transparent;
   animation:shine 6s ease-in-out infinite;background-size:100% 200%}
 @keyframes shine{50%{background-position:0 40%}}
 .byline{font:500 clamp(17px,2.2vw,21px) var(--serif);color:var(--muted);margin:6px 0 0;letter-spacing:.04em}
@@ -321,3 +321,41 @@ body.calm .pop{animation:thoughtCalm 1.8s forwards!important}
 body.calm .thought{animation:thoughtCalm 6s forwards!important}
 body.calm #chapter{animation:thoughtCalm 2.4s forwards!important}
 @keyframes thoughtCalm{0%,90%{opacity:1}100%{opacity:0}}
+
+/* ===== Entry sequence (premium-frontend-ui: one orchestrated moment) ===== */
+#veil{position:fixed;inset:0;z-index:90;pointer-events:none}
+#veil i{position:absolute;top:0;bottom:0;width:50.5%;background:radial-gradient(ellipse at 100% 50%,#141634,#05060f 70%);transition:transform 1.3s cubic-bezier(.7,0,.2,1)}
+#veil i:first-child{left:0}#veil i:nth-of-type(2){right:0;background:radial-gradient(ellipse at 0 50%,#141634,#05060f 70%)}
+#veil .seal{position:absolute;left:calc(50% - 32px);top:calc(50% - 32px);z-index:1;width:64px;height:64px;border:1px solid var(--gold);transform:rotate(45deg);display:grid;place-items:center;
+  box-shadow:0 0 40px rgba(243,207,122,.35);animation:sealPulse 1.6s ease-in-out infinite;transition:opacity .5s,transform .8s}
+#veil .seal::after{content:"";width:12px;height:12px;background:var(--gold2);box-shadow:0 0 18px var(--gold2)}
+@keyframes sealPulse{50%{box-shadow:0 0 70px rgba(243,207,122,.6)}}
+body.opened #veil i:first-child{transform:translateX(-101%)}body.opened #veil i:nth-of-type(2){transform:translateX(101%)}
+body.opened #veil .seal{opacity:0;transform:rotate(225deg) scale(.4)}
+body:not(.opened) .title-inner>*{animation-play-state:paused}
+/* title letters */
+h1 .ch{display:inline-block;opacity:0;transform:translateY(.35em) scale(.9);filter:blur(6px);
+  animation:letterIn .9s cubic-bezier(.2,1,.3,1) forwards;animation-delay:calc(.5s + var(--i) * 55ms)}
+h1>span:last-child .ch{background:linear-gradient(180deg,#fff8e6 30%,#f3cf7a 75%,#b8862e);-webkit-background-clip:text;background-clip:text;color:transparent}
+body:not(.opened) h1 .ch{animation-play-state:paused}
+@keyframes letterIn{to{opacity:1;transform:none;filter:none}}
+.orn{transform-origin:center;animation:ornDraw 1.2s .3s cubic-bezier(.6,0,.2,1) both}
+@keyframes ornDraw{from{transform:scaleX(0);opacity:0}}
+/* film grain */
+body::after{content:"";position:fixed;inset:-50%;z-index:95;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain .9s steps(4) infinite}
+@keyframes grain{25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+/* dimensional, magnetic buttons — fine pointers only */
+@media (hover:hover) and (pointer:fine){
+  .primary,.ghost{transition:transform .25s cubic-bezier(.2,1,.3,1),box-shadow .25s,background .2s,border-color .2s,color .2s;will-change:transform}
+  .primary:hover,.ghost:hover{transform:translate(var(--mx,0),var(--my,0)) perspective(500px) rotateX(var(--rx,0)) rotateY(var(--ry,0))}
+  .choice:hover .n{text-shadow:0 0 12px var(--gold2)}
+}
+/* review fixes */
+body:not(.signed) #btn-card{display:none}
+@media (max-width:640px){.kicker{font-size:15px}.title-inner{padding:0 6px}}
+@media (prefers-reduced-motion:reduce){#veil{display:none}body::after{animation:none}h1 .ch{opacity:1;transform:none;filter:none}}
+body.calm #veil{display:none}body.calm::after{animation:none}body.calm h1 .ch{opacity:1!important;transform:none!important;filter:none!important}
+h1>span.split{background:none!important;-webkit-background-clip:border-box;background-clip:border-box;animation:none}
+h1>span:last-child .ch{background-size:100% 200%;animation:letterIn .9s cubic-bezier(.2,1,.3,1) forwards,shine 6s 2s ease-in-out infinite;animation-delay:calc(.5s + var(--i) * 55ms),2s}

@@ -57,3 +57,17 @@ Every ending screen shows its theme and a discussion question.
 **https://claude.ai/artifact/Mg1CQZhFPVgavjPxbPAns1**
 
 Once GitHub Pages is enabled for this repository, it will also be at `https://qg5mx75-bot.github.io/my-first-site/`.
+
+## Design skills used
+
+These agent skills are installed in `.claude/skills/` and guided the polish pass:
+
+| Skill | Source | What it changed |
+|---|---|---|
+| frontend-design | anthropics/skills | Calmer kicker (no all-caps eyebrow), one orchestrated entrance instead of scattered effects |
+| premium-frontend-ui | github/awesome-copilot | Curtain-and-seal entry sequence, letter-by-letter title, film grain, magnetic tilting buttons (fine pointers only) |
+| web-design-reviewer | github/awesome-copilot | Screenshot review at desktop and phone sizes; fixed the wrapped kicker and hid the race-card button before signing |
+| webapp-testing | anthropics/skills | Playwright run of all 8 endings at 3 screen sizes |
+| game-engine | github/awesome-copilot | Game-loop, audio and parallax patterns |
+
+All motion respects *Reduce motion* and the system `prefers-reduced-motion` setting.

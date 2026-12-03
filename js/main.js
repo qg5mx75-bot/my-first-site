@@ -458,7 +458,7 @@
   }
   $('btn-begin').addEventListener('click', toSign);
   async function sign() {
-    const name = ($('sign-name').value || '').trim() || 'Participant'; $('btn-sign').disabled = true;
+    const name = ($('sign-name').value || '').trim() || 'Participant'; $('btn-sign').disabled = true; document.body.classList.add('signed');
     const sig = $('signature'); sig.innerHTML = '';
     [...name].forEach((ch, i) => { const s = document.createElement('span'); s.textContent = ch === ' ' ? ' ' : ch; s.style.animationDelay = (i * 0.07) + 's'; sig.appendChild(s); });
     SFX.click();
@@ -484,7 +484,29 @@
   const unlock = () => { SFX.init(); };
   document.addEventListener('pointerdown', unlock, { once: false }); document.addEventListener('keydown', unlock);
 
+  // title letters: split for a staggered entrance (aria-label keeps it readable)
+  (function splitTitle() {
+    const h = document.querySelector('#title h1'); if (!h) return;
+    h.setAttribute('aria-label', 'Under a Starlit Sky'); let i = 0;
+    h.querySelectorAll('span').forEach(sp => {
+      const txt = sp.textContent; sp.textContent = ''; sp.setAttribute('aria-hidden', 'true'); sp.classList.add('split');
+      for (const ch of txt) { const c = document.createElement('span'); c.className = 'ch'; c.textContent = ch === ' ' ? '\u00a0' : ch; c.style.setProperty('--i', i++); sp.appendChild(c); }
+    });
+  })();
+  // magnetic, tilting buttons for fine pointers
+  if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
+    document.addEventListener('pointermove', e => {
+      const b = e.target.closest && e.target.closest('.primary,.ghost'); if (!b) return;
+      const r = b.getBoundingClientRect(); const dx = (e.clientX - r.left) / r.width - 0.5; const dy = (e.clientY - r.top) / r.height - 0.5;
+      b.style.setProperty('--mx', (dx * 8).toFixed(1) + 'px'); b.style.setProperty('--my', (dy * 6).toFixed(1) + 'px');
+      b.style.setProperty('--ry', (dx * 14).toFixed(1) + 'deg'); b.style.setProperty('--rx', (-dy * 14).toFixed(1) + 'deg');
+    });
+    document.addEventListener('pointerout', e => { const b = e.target.closest && e.target.closest('.primary,.ghost'); if (b) ['--mx', '--my', '--rx', '--ry'].forEach(k => b.style.removeProperty(k)); });
+  }
+
   // boot
+  const openVeil = () => document.body.classList.add('opened');
+  setTimeout(openVeil, 4000); // never stay closed
   WORLD.boot();
   WORLD.ready.then(() => {
     WORLD.setTime(0.93); WORLD.setSpeed(0.25);
@@ -492,6 +514,7 @@
     updateFound();
     UI.show('hud'); $('meters').classList.add('hidden');
     document.body.dataset.ready = '1';
+    setTimeout(openVeil, 250);
   });
   window.GAME = { get state() { return st; }, found, taken };
 })();
