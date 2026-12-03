@@ -44,7 +44,7 @@ window.UI = (function () {
     const finish = () => { if (typing) clearInterval(typing); typing = null; el.textContent = full; box.classList.add('ready'); box.classList.remove('talking'); done = true; };
     if (talk) box.classList.add('talking');
     if (U.fast) finish();
-    else typing = setInterval(() => { i += 2; el.textContent = full.slice(0, i); if (talk && i % 6 === 0 && window.SFX) SFX.voice(who); if (i >= full.length) finish(); }, 26);
+    else typing = setInterval(() => { i += 3; el.textContent = full.slice(0, i); if (talk && i % 9 === 0 && window.SFX) SFX.voice(who); if (i >= full.length) finish(); }, 26);
     const advance = () => {
       if (!done) { finish(); return; }
       cleanup(); window.SFX && SFX.click(); resolve();
@@ -127,7 +127,7 @@ window.UI = (function () {
     const c = $('chapter'); c.querySelector('.ch-num').textContent = num; c.querySelector('.ch-title').textContent = title; c.querySelector('.ch-time').textContent = time;
     c.classList.remove('hidden'); c.style.animation = 'none'; void c.offsetWidth; c.style.animation = '';
     window.SFX && SFX.gong();
-    setTimeout(() => { c.classList.add('hidden'); resolve(); }, U.fast ? 10 : 2500);
+    setTimeout(() => { c.classList.add('hidden'); resolve(); }, U.fast ? 10 : 1800);
   });
   U.cine = on => document.body.classList.toggle('cine', on);
 
@@ -173,8 +173,54 @@ window.UI = (function () {
     const p = WORLD.screenPos(b.person); const hw = b.d.offsetWidth / 2 + 6;
     b.d.style.left = Math.max(hw, Math.min(window.innerWidth - hw, p.x)) + 'px'; b.d.style.top = Math.max(b.d.offsetHeight + 60, p.y - 6) + 'px';
   }
-  U.updateBubbles = () => bubs.forEach(positionBubble);
+  U.updateBubbles = () => { bubs.forEach(positionBubble); placeMarker(); };
   U.clearBubbles = () => { bubs.forEach(b => b.kill()); };
+
+  // ---------- event animations ----------
+  const EV_ICONS = {
+    van: '<svg viewBox="0 0 24 24"><path d="M2 7h13v9H2zM15 10h4l3 3v3h-7z"/><circle cx="6" cy="17.5" r="2"/><circle cx="18" cy="17.5" r="2"/></svg>',
+    whistle: '<svg viewBox="0 0 24 24"><circle cx="9" cy="14" r="6"/><path d="M13 9l8-3v5l-6 2"/></svg>',
+    bolt: '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
+    flame: '<svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z"/></svg>',
+    fist: '<svg viewBox="0 0 24 24"><path d="M6 11V7a2 2 0 0 1 4 0v3-4a2 2 0 0 1 4 0v4-3a2 2 0 0 1 4 0v8a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2-4a2 2 0 0 1 3-2z"/></svg>',
+    star: '<svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.3 4.6L18.4 22 12 18l-6.4 4 1.7-7.8L2 9.6 9 9z"/></svg>'
+  };
+  U.event = (text, tone, icon) => {
+    if (U.auto) return;
+    const host = $('events'); const d = document.createElement('div');
+    d.className = 'ev ' + (tone || ''); d.innerHTML = (EV_ICONS[icon] || '') + '<span></span>'; d.querySelector('span').textContent = text;
+    host.appendChild(d); setTimeout(() => d.remove(), tone === 'impact' || tone === 'big' ? 2300 : 1900);
+  };
+  const fxAt = person => { if (!person || !window.WORLD || !WORLD.screenPos) return null; const p = WORLD.screenPos(person); return { x: p.x, y: p.y + (WORLD.M ? WORLD.M.charH * 0.45 : 30) }; };
+  U.burst = (person, color, big) => {
+    if (U.auto) return; const at = fxAt(person); if (!at) return;
+    const b = document.createElement('div'); b.className = 'burst' + (big ? ' big' : ''); b.style.left = at.x + 'px'; b.style.top = at.y + 'px'; b.style.setProperty('--c', color);
+    let h = '<i class="ring"></i>';
+    for (let k = 0; k < 10; k++) h += `<i class="spark" style="--a:${k * 36 + Math.random() * 20}deg;--d:${(big ? 70 : 46) + Math.random() * 26}px"></i>`;
+    b.innerHTML = h; $('pops').appendChild(b); setTimeout(() => b.remove(), 1100);
+  };
+  U.statFx = (person, stat, delta) => {
+    if (U.auto) return; const at = fxAt(person); if (!at) return;
+    U.burst(person, COLORS[stat]);
+    const f = document.createElement('div'); f.className = 'sfloat'; f.innerHTML = ICONS[stat] + `<b>${delta > 0 ? '+' : '−'}${Math.abs(delta)}</b>`;
+    f.style.left = at.x + 'px'; f.style.top = (at.y - 30) + 'px'; f.style.color = COLORS[stat];
+    $('pops').appendChild(f); setTimeout(() => f.remove(), 1700);
+  };
+
+  // ---------- "you" marker over your character ----------
+  let lastX = null, moveT = 0;
+  function placeMarker() {
+    const m = $('you-mark'); if (!m || !window.WORLD || !WORLD.player) return;
+    const p = WORLD.player();
+    const show = document.body.classList.contains('playing') && p && p.c && p.c.visible && p.active !== false && $('mg').classList.contains('hidden');
+    m.classList.toggle('on', !!show); if (!show) { lastX = null; return; }
+    const sp = WORLD.screenPos(p);
+    m.style.transform = `translate(${sp.x}px, ${sp.y - 8}px)`;
+    const moving = (lastX !== null && Math.abs(sp.x - lastX) > 0.3) || p.forceWalk > 0 || (WORLD.speed || 0) > 0.05;
+    if (moving) moveT = 20; else moveT = Math.max(0, moveT - 1);
+    m.classList.toggle('moving', moveT > 0); lastX = sp.x;
+    m.querySelector('.nm').textContent = U.playerName || 'You';
+  }
 
   // ---------- misc ----------
   U.sceneLabel = () => { $('thoughts').innerHTML = ''; };

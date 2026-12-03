@@ -359,3 +359,46 @@ body:not(.signed) #btn-card{display:none}
 body.calm #veil{display:none}body.calm::after{animation:none}body.calm h1 .ch{opacity:1!important;transform:none!important;filter:none!important}
 h1>span.split{background:none!important;-webkit-background-clip:border-box;background-clip:border-box;animation:none}
 h1>span:last-child .ch{background-size:100% 200%;animation:letterIn .9s cubic-bezier(.2,1,.3,1) forwards,shine 6s 2s ease-in-out infinite;animation-delay:calc(.5s + var(--i) * 55ms),2s}
+
+/* ===== Event animations ===== */
+#events{position:fixed;left:0;right:0;top:17%;z-index:41;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px}
+.ev{display:flex;align-items:center;gap:10px;padding:9px 20px 9px 14px;border:1px solid var(--gold);background:linear-gradient(180deg,rgba(40,30,12,.94),rgba(16,12,6,.94));
+  color:var(--gold2);font:700 clamp(15px,2vw,19px) var(--display);letter-spacing:.06em;border-radius:3px;box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 24px rgba(243,207,122,.25);
+  animation:evIn 1.9s cubic-bezier(.2,1.3,.4,1) forwards;transform-origin:center}
+.ev svg{width:22px;height:22px;fill:currentColor;stroke:none;flex:none;animation:evIcon .6s .1s ease-out both}
+.ev.bad{border-color:#ff7a6a;color:#ffc2b8;background:linear-gradient(180deg,rgba(70,18,14,.94),rgba(30,8,6,.94));box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 26px rgba(255,90,70,.35)}
+.ev.warn{border-color:#ffb36a;color:#ffe0b8}
+.ev.big,.ev.impact{font-size:clamp(20px,3vw,28px);padding:12px 26px 12px 18px;animation-duration:2.3s}
+.ev.big svg,.ev.impact svg{width:28px;height:28px}
+.ev.impact{border-color:#ff4a3a;color:#fff;background:linear-gradient(180deg,#7a140e,#2a0604);animation-name:evImpact;text-transform:uppercase;letter-spacing:.2em}
+@keyframes evIn{0%{opacity:0;transform:translateY(-14px) scale(.7)}12%{opacity:1;transform:scale(1.06)}20%{transform:none}82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px) scale(.96)}}
+@keyframes evImpact{0%{opacity:0;transform:scale(2.4) rotate(-4deg)}10%{opacity:1;transform:scale(.94) rotate(-2deg)}16%{transform:scale(1.04) rotate(-2deg)}22%{transform:rotate(-2deg)}85%{opacity:1}100%{opacity:0;transform:scale(1.1) rotate(-2deg)}}
+@keyframes evIcon{from{transform:scale(0) rotate(-40deg)}}
+.burst{position:absolute;width:0;height:0}
+.burst i{position:absolute;left:0;top:0;border-radius:50%}
+.burst .ring{width:12px;height:12px;margin:-6px 0 0 -6px;border:3px solid var(--c);box-shadow:0 0 14px var(--c);animation:ringOut .8s ease-out forwards}
+.burst.big .ring{animation-duration:1s;border-width:4px}
+.burst .spark{width:6px;height:6px;margin:-3px 0 0 -3px;background:var(--c);box-shadow:0 0 10px var(--c);animation:spark .9s cubic-bezier(.1,.8,.3,1) forwards}
+@keyframes ringOut{to{transform:scale(9);opacity:0}}
+.burst.big .ring{animation-name:ringBig}@keyframes ringBig{to{transform:scale(15);opacity:0}}
+@keyframes spark{0%{transform:rotate(var(--a)) translateX(0) scale(1.3)}100%{transform:rotate(var(--a)) translateX(var(--d)) scale(0);opacity:0}}
+.sfloat{position:absolute;display:flex;align-items:center;gap:4px;transform:translate(-50%,0);font:800 22px var(--display);text-shadow:0 2px 8px #000,0 0 14px currentColor;animation:sfloat 1.6s ease-out forwards;white-space:nowrap}
+.sfloat svg{width:22px;height:22px;filter:drop-shadow(0 0 6px currentColor)}
+@keyframes sfloat{0%{opacity:0;transform:translate(-50%,10px) scale(.5)}15%{opacity:1;transform:translate(-50%,0) scale(1.2)}25%{transform:translate(-50%,-4px) scale(1)}100%{opacity:0;transform:translate(-50%,-60px)}}
+
+/* ===== "You" marker over your character ===== */
+#you-mark{position:fixed;left:0;top:0;z-index:23;pointer-events:none;opacity:0;transition:opacity .3s;will-change:transform}
+#you-mark.on{opacity:1}
+#you-mark>*{position:absolute;left:0;transform:translateX(-50%)}
+#you-mark svg{top:-22px;width:22px;height:15px;fill:var(--gold2);filter:drop-shadow(0 0 6px rgba(243,207,122,.9)) drop-shadow(0 2px 2px #000);animation:markBob 1.2s ease-in-out infinite}
+#you-mark .nm{top:-46px;font:700 12px var(--display);letter-spacing:.08em;color:#1d160a;background:linear-gradient(180deg,#ffe7a8,#e0b04e);padding:2px 8px;border-radius:10px;white-space:nowrap;
+  box-shadow:0 0 12px rgba(243,207,122,.7),0 2px 4px rgba(0,0,0,.5);animation:markBob 1.2s ease-in-out infinite}
+#you-mark .beam{top:-10px;width:40px;height:10px;border-radius:50%;opacity:0}
+#you-mark.moving svg,#you-mark.moving .nm{animation-duration:.45s}
+#you-mark.moving .beam{opacity:1;background:radial-gradient(ellipse,rgba(243,207,122,.55),transparent 70%);animation:markPulse .9s ease-out infinite}
+@keyframes markBob{50%{margin-top:-6px}}
+@keyframes markPulse{from{transform:translateX(-50%) scale(.5);opacity:1}to{transform:translateX(-50%) scale(1.6);opacity:0}}
+body.calm #you-mark svg,body.calm #you-mark .nm{animation:none}
+#you-mark .beam{top:-34px;width:34px;height:34px}
+body.calm .ev{animation:thoughtCalm 1.9s forwards!important}
+body.calm .sfloat{animation:thoughtCalm 1.6s forwards!important}

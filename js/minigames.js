@@ -32,14 +32,14 @@ window.MG = (function () {
   // ---------------- 1. The Silence ----------------
   function silence() {
     return new Promise(resolve => {
-      const DUR = 26;
+      const DUR = 14;
       const P = panel('The Silence', 'Hold <b>Space</b> (or press and hold the button) to bite your tongue when a temptation appears. Holding makes the urge to speak grow, so let go when it is safe. Watch the guide’s <b>third eye</b>.',
         `<div class="mg-row"><div class="gauge">Urge to speak<div class="bar"><div class="fill" id="sg-urge" style="background:var(--dig)"></div></div></div>
          <span class="eye" id="sg-eye"><i></i><span>Guide facing ahead</span></span><span class="timer" id="sg-t"></span></div>
          <div class="mg-row" style="margin-top:10px"><button class="big-btn" id="sg-hold">Hold to keep silent</button></div>
          <div class="status" id="sg-status">The wind. The sand. Your own breathing.</div>`);
       let holding = false, urge = 0, t = 0, gasp = 0, caught = 0, leaks = 0, held = 0;
-      let temp = null, nextTemp = 2.2, eye = false, eyeT = 0, nextEye = 4.5;
+      let temp = null, nextTemp = 1.4, eye = false, eyeT = 0, nextEye = 3;
       const btn = P.q('#sg-hold'), urgeEl = P.q('#sg-urge'), eyeEl = P.q('#sg-eye'), st = P.q('#sg-status'), tEl = P.q('#sg-t');
       const setHold = v => { if (gasp > 0) v = false; holding = v; btn.classList.toggle('active', v); btn.textContent = v ? 'Silent…' : 'Hold to keep silent'; };
       holdable(btn, () => setHold(true), () => setHold(false));
@@ -87,7 +87,7 @@ window.MG = (function () {
   // ---------------- 2. Copy me! ----------------
   function rhythm() {
     return new Promise(resolve => {
-      const DUR = 28, TRAVEL = 1.6;
+      const DUR = 15, TRAVEL = 1.6;
       const P = panel('“Copy me!”', 'Tap in time with the guide’s steps: press <b>Space</b>, tap the button, or tap the lane when a footprint reaches the gold box. The heat drains your stamina.',
         `<div class="mg-row"><div class="gauge">Stamina<div class="bar"><div class="fill" id="rg-st" style="background:var(--will)"></div></div></div><span class="timer" id="rg-t"></span></div>
          <div class="mg-row" style="margin-top:8px"><div class="lane" id="rg-lane"><div class="zone"></div></div></div>
@@ -142,7 +142,7 @@ window.MG = (function () {
   ];
   function lunch(events) {
     return new Promise(resolve => {
-      const DUR = 26;
+      const DUR = 13;
       const P = panel('Lunch at the great rock', 'Drag the food to <b>you</b> to eat (or press <b>1–6</b>). Eat and drink to recover. The guide is watching.',
         `<div class="lunch"><div class="cloth" id="lg-cloth">${FOOD.map((f, i) => `<div class="food" data-i="${i}" title="${f[1]}">${f[2]}<span>${f[1]}</span></div>`).join('')}</div>
          <div class="mouth" id="lg-mouth">You<br>(drop here)</div></div>
@@ -176,7 +176,7 @@ window.MG = (function () {
       const stop = loop(dt => {
         t += dt / (fast() ? 0.05 : 1); tEl.textContent = Math.max(0, Math.ceil(DUR - t)) + 's';
         for (const m of msgs) if (!m.done && t >= m.at) { m.done = true; status.textContent = m.text; }
-        if (t >= DUR || eaten >= 6 && t > 15) finish();
+        if (t >= DUR || eaten >= 6 && t > 8.5) finish();
       });
     });
   }
@@ -184,7 +184,7 @@ window.MG = (function () {
   // ---------------- 4. Night run ----------------
   function nightRun() {
     return new Promise(resolve => {
-      const DUR = 28; const S = WORLD.scene; const M = WORLD.M;
+      const DUR = 15; const S = WORLD.scene; const M = WORLD.M;
       const P = panel('Night run', 'Move <b>← →</b> (or hold the arrow buttons, or touch the left/right side) to avoid pits and rocks. The guide’s silhouette knows the way.',
         `<div class="mg-row"><div class="pad" style="flex:1"><button id="nr-l" aria-label="Left">◀</button><button id="nr-r" aria-label="Right">▶</button></div>
          <span class="timer" id="nr-t"></span></div><div class="status" id="nr-status">“We waded through the darkness under the faint glimmer of the stars.”</div>`);

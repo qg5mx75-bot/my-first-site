@@ -22,6 +22,7 @@
     for (const k of Object.keys(ch)) {
       const before = st[k]; st[k] = Math.max(0, Math.min(10, st[k] + ch[k])); const d = st[k] - before;
       if (d) UI.pop(k, d); else if (ch[k]) UI.pop(k, ch[k]);
+      const dv = d || ch[k]; if (dv && WORLD.player() && WORLD.player().c.visible) UI.statFx(WORLD.player(), k, dv);
     }
     UI.renderMeters(st);
   }
@@ -42,25 +43,43 @@
   const decide = async (dec, prompt, opts) => {
     const i = await UI.choose(prompt, opts);
     record(dec, opts[i].id, opts[i].short || opts[i].t);
+    if (WORLD.player() && WORLD.player().c.visible) UI.burst(WORLD.player(), '#f3cf7a');
     return i;
   };
   const sitAll = on => WORLD.activePeople().forEach(p => { if (p.mode !== 'gone') p.pose = on ? 'sit' : 'stand'; });
+
+  // ---------- event animations: every happening gets a visible beat ----------
+  (function hookEvents() {
+    const stv = WORLD.sendToVan;
+    WORLD.sendToVan = (people, opts) => {
+      const mine = people.includes(WORLD.player());
+      UI.event(mine ? 'You are sent to the van' : (people.length > 1 ? people.length + ' sent to the van' : 'Sent to the van'), 'bad', 'van');
+      people.forEach((p, k) => setTimeout(() => UI.burst(p, '#ff7a6a'), k * 120));
+      return stv(people, opts);
+    };
+    const wh = WORLD.whistle;
+    WORLD.whistle = long => { UI.burst(WORLD.guide(), '#ffffff', true); if (long) UI.event('The whistle!', 'warn', 'whistle'); return wh(long); };
+    const sm = WORLD.stumble;
+    WORLD.stumble = p => { UI.burst(p, '#ffb07a'); UI.event('He stumbles!', 'warn', 'bolt'); return sm(p); };
+    const mf = WORLD.matchFlare;
+    WORLD.matchFlare = p => { UI.burst(p, '#ffa040'); UI.event('A match flares', 'warn', 'flame'); return mf(p); };
+    const vd = WORLD.vanDriveOff;
+    WORLD.vanDriveOff = () => { UI.event('The guide is gone', 'big', 'van'); return vd(); };
+  })();
 
   // ---------- scenes ----------
   async function s1() {
     await WORLD.setTime(0.045); WORLD.wind = 0.3; WORLD.showCast(true); WORLD.setSpeed(0);
     await UI.chapter('Chapter I', 'The Appointed Morning', 'Sunrise');
     WORLD.setTime(0.14, 26000);
-    await N('On the appointed morning the team gathered in a state of perfect readiness.');
-    await N('Winter was on the retreat. We all wore woolen trousers, gray jumpers, white cotton caps and rubber shoes.');
+    await N('On the appointed morning the team gathered in a state of perfect readiness, in gray jumpers and white cotton caps.');
     const van = WORLD.vanArrive();
-    await N('A medium-sized van arrived and was loaded with dry food and water bottles.');
+    await N('A van arrived, loaded with dry food and water bottles.');
     await van;
     const g = WORLD.guideEnter();
-    await N('A very tall man with clear-cut features came toward us. He was dressed like us, except for a silver whistle that hung on his broad chest.');
+    await N('A very tall man came toward us, a silver whistle on his broad chest.');
     await g;
     await G('I’m your guide. Have you read the rules?');
-    await N('We answered yes. Each of us must guess the destination oasis and write the answer on our race card.');
     T('The desert stretches out forever. Where is he taking us?');
     const i = await decide('D1', 'Write your guess on the race card', [
       { id: 'd1a', t: GUESSES.rock.label, h: 'Trust what you know of the desert.' },
@@ -72,7 +91,7 @@
     await WORLD.whistle();
     await G('Follow me!');
     WORLD.setSpeed(1);
-    await N('Thus our journey through the desert began, the van following us slowly.');
+    T('Thus our journey through the desert began.');
     return null;
   }
 
@@ -80,13 +99,11 @@
     await UI.chapter('Chapter II', 'The Silence', 'Early morning');
     WORLD.setTime(0.26, 40000); WORLD.wind = 0.5;
     await N('We walked in silence. Talking was forbidden, and speaking to the guide was considered a sin.');
-    await N('Our feet plowed endlessly in the sand. Time grew heavy. Was there no place for rest?');
     const r = await MG.silence();
-    if (r.caught) { adjust({ dignity: -Math.min(2, r.caught) }); await N('The guide’s third eye had found you. You walk on, feeling smaller.'); }
-    else { if (r.held >= 3) adjust({ will: 1 }); await N('You held your tongue. The silence is heavier than the sand.'); }
+    if (r.caught) { adjust({ dignity: -Math.min(2, r.caught) }); T('The guide’s third eye had found you.'); }
+    else { if (r.held >= 3) adjust({ will: 1 }); T('You held your tongue.'); }
     const whisperer = P(14), other = P(13);
     bub(whisperer, 'Psst… have you got a match?', 3200, 'man');
-    await N('The man beside you leans close and whispers: “Have you got a match?”');
     T('One small word. Who could hear it in all this wind?');
     const i = await decide('D2', 'He waits for an answer…', [
       { id: 'd2a', t: 'Say nothing', h: 'Keep the rule. Eyes straight ahead.' },
@@ -102,18 +119,17 @@
       await Q('man', 'I only asked him for a match to light a cigarette.', whisperer);
       await G('Smoking is forbidden too. Go!');
       const go = WORLD.sendToVan([whisperer, other]);
-      await N('You could read protest in their eyes, but they had no choice. They walked to the van, trailing their disappointment behind them.');
       await go;
       await G('My duty allows no leeway to the lax, the lazy, or the dishonest.');
       WORLD.guideTurn(false); WORLD.setSpeed(1);
-      await TH('I did nothing wrong. I did nothing at all. So why do I feel guilty?');
+      T('I did nothing wrong. So why do I feel guilty?');
     } else if (i === 1) {
       adjust({ dignity: 1, obedience: -1 });
       const unseen = await check('dignity', 11, 'Pass the matchbox unseen');
       await N(unseen ? 'Without a word, you press your matchbox into his hand. Nobody sees.' : 'You press the matchbox into his hand, and for one terrible second the guide’s head turns your way.');
       if (!unseen) adjust({ will: -1 });
       WORLD.matchFlare(whisperer);
-      await N('He strikes a match. A tiny flame flares in the morning air.');
+      await wait(700);
       WORLD.setSpeed(0); WORLD.guideTurn(true); await WORLD.whistle();
       await G('To the van.');
       await Q('man', 'I only wanted to light a cigarette.', whisperer);
@@ -123,7 +139,7 @@
       await go;
       await G('My duty allows no leeway to the lax, the lazy, or the dishonest.');
       WORLD.guideTurn(false); WORLD.setSpeed(1);
-      await TH('The guide never saw my hand. The system punishes only what it can see.');
+      T('The system punishes only what it can see.');
     } else {
       bub(me(), 'Sorry, I don’t have one.', 2400, 'you');
       await wait(600); WORLD.setSpeed(0); WORLD.guideTurn(true); await WORLD.whistle();
@@ -137,18 +153,18 @@
   async function s3() {
     await UI.chapter('Chapter III', '“Copy Me!”', 'Noon');
     WORLD.setTime(0.43, 26000); WORLD.wind = 0.4;
-    await N('By noon we were overcome with exhaustion. It was a cruel test for our sense of dignity, even though many saw it as nothing more than an entertaining game.');
+    await N('By noon we were overcome with exhaustion. It was a cruel test for our sense of dignity.');
     await WORLD.whistle(true);
     await G('Copy me!');
     WORLD.setSpeed(2.2);
-    await N('He started to run. We had hoped he would let us rest, not ask us to run.');
+    T('We had hoped he would let us rest, not ask us to run.');
     const r = await MG.rhythm();
-    let wl = 0; if (r.misses >= 10) wl = 2; else if (r.misses >= 5) wl = 1; if (r.staggers) wl += 1; wl = Math.min(2, wl);
+    let wl = 0; if (r.misses >= 6) wl = 2; else if (r.misses >= 3) wl = 1; if (r.staggers) wl += 1; wl = Math.min(2, wl);
     if (wl) adjust({ will: -wl }); else if (r.misses <= 2 && r.hits > 0) adjust({ obedience: 1 });
-    await N(wl ? 'Your legs burn. Every missed step costs you something.' : 'You copy him step for step, like a machine.');
+    T(wl ? 'Your legs burn.' : 'You copy him step for step, like a machine.');
     const youth = P(9);
     await WORLD.stumble(youth); bub(youth, 'Ah! My ankle!', 1600, 'runner'); WORLD.setSpeed(1.6);
-    await N('A young man stumbles with a cry of pain. He stops. He cannot go on.');
+    await wait(900);
     await G('To the van!');
     const i = await decide('D3', 'The guide runs on. What do you do?', [
       { id: 'd3a', t: 'Keep running', h: 'The race is the race.' },
@@ -158,7 +174,7 @@
       adjust({ will: -3, obedience: 1 });
       WORLD.sendToVan([youth], { limp: true });
       await N('Thus the unfortunate fellow was out of the race, his expulsion serving to strengthen our wills.');
-      await TH('My will grows harder. That is what frightens me.');
+      T('My will grows harder. That is what frightens me.');
     } else if (i === 1) {
       adjust({ will: -2, dignity: 1 });
       me().dir = -1; WORLD.sendToVan([youth], { limp: true });
@@ -181,54 +197,50 @@
     await UI.chapter('Chapter IV', 'The Great Rock', 'Midday');
     WORLD.setTime(0.47, 30000);
     WORLD.showRock(TEST ? 0.15 : 0.95);
-    await N('In the distance loomed a mighty rock that looked like the head of the Sphinx from behind. The guide ran toward it, and we followed.');
+    await N('In the distance loomed a mighty rock, like the head of the Sphinx from behind.');
     const deadline = Date.now() + (TEST ? 300 : 9000);
     while (WORLD.rockScreenX() > WORLD.guideHome().x + WORLD.M.charH * 1.3 && Date.now() < deadline) await new Promise(r => setTimeout(r, 50));
     await WORLD.whistle();
     WORLD.setSpeed(0);
     await G('We will sit here to rest and have lunch.');
     sitAll(true);
-    await N('We were handed a packed lunch: a roll of bread, some chips, a piece of tomato, a slice of cold meat, and an orange.');
     const smoker = P(4), laugher = P(5);
     const events = (async () => {
-      await wait(4500); bub(smoker, 'May I smoke a cigarette here?', 2400, 'neighbour');
-      await wait(2400); bub(guide(), 'Go to the van!', 2200, 'guide');
-      await wait(2000); SFX.laugh(); bub(laugher, 'Ha! Ha!', 1500, 'man');
+      await wait(2500); bub(smoker, 'May I smoke a cigarette here?', 2400, 'neighbour');
+      await wait(1800); bub(guide(), 'Go to the van!', 2200, 'guide');
+      await wait(1600); SFX.laugh(); bub(laugher, 'Ha! Ha!', 1500, 'man');
       await wait(1500); bub(guide(), 'And you too, at once.', 2400, 'guide');
       await wait(1500); smoker.pose = 'stand'; laugher.pose = 'stand';
       await WORLD.sendToVan([smoker, laugher]);
     })();
     const r = await MG.lunch([
-      { at: 4.5, text: '“May I smoke a cigarette here?” one of us asks innocently.' },
-      { at: 7, text: '“Go to the van!” the guide replies calmly.' },
-      { at: 9, text: 'The man next to him lets out a sarcastic laugh.' },
-      { at: 10.5, text: '“And you too, at once.”' }]);
+      { at: 2.5, text: '“May I smoke a cigarette here?” one of us asks innocently.' },
+      { at: 4.3, text: '“Go to the van!” the guide replies calmly.' },
+      { at: 5.9, text: 'The man next to him lets out a sarcastic laugh.' },
+      { at: 7.4, text: '“And you too, at once.”' }]);
     if (r.eaten >= 4) adjust({ will: 1 });
-    await N(r.eaten >= 4 ? 'You ate with great appetite and quenched your thirst. It helps, a little.' : 'You barely ate. It is hard to swallow under his stare.');
+    T(r.eaten >= 4 ? 'You ate with great appetite.' : 'It is hard to swallow under his stare.');
     await events;
-    await N('The laugh is still in the air. You feel it rising in your own throat…');
+    await N('The laugh is still in the air. It rises in your own throat…');
     const straight = await check('obedience', 8, 'Keep a straight face');
-    if (straight) await N('You bite the inside of your cheek. Your face shows nothing.');
-    else { adjust({ dignity: -1 }); await N('A smile escapes you. The guide’s eyes rest on you for a long, cold moment, then move on.'); }
-    await N('The guide stared at them defiantly until they gave in to his will.');
+    if (straight) T('Your face shows nothing.');
+    else { adjust({ dignity: -1 }); T('A smile escapes you. His eyes rest on you, cold.'); }
     await WORLD.whistle(); sitAll(false); WORLD.setSpeed(1);
-    await N('We had hardly rested when he blew his whistle and continued the march. We followed him, disaffected and silent.');
     const i = await decide('D4', 'Was this man an idealist or a sadist?', [
       { id: 'd4a', t: '“Rules are rules. He is only doing his duty.”', short: 'Rules are rules' },
       { id: 'd4b', t: '“Power brings out both the best and the worst in those who have it.”', short: 'Power brings out the best and worst' },
       { id: 'd4c', t: '“My friends told me not to come.”', short: 'My friends told me not to come' }]);
-    if (i === 0) { adjust({ obedience: 1 }); await TH('Without rules, the race would be chaos. Wouldn’t it?'); }
-    else if (i === 1) { adjust({ dignity: 1 }); await TH('The truth of a saying I once heard dawns on me. Power reveals who a man really is.'); }
-    else { adjust({ will: -1, dignity: 1 }); await TH('My friends warned me. But to win would be something to be proud of for the rest of my life…'); }
+    if (i === 0) { adjust({ obedience: 1 }); T('Without rules, the race would be chaos. Wouldn’t it?'); }
+    else if (i === 1) { adjust({ dignity: 1 }); T('The truth of a saying I once heard dawns on me. Power reveals who a man really is.'); }
+    else { adjust({ will: -1, dignity: 1 }); T('My friends warned me. But to win would be something to be proud of for the rest of my life…'); }
     return null;
   }
 
   async function s5() {
     await UI.chapter('Chapter V', 'The Sun Goes Down', 'Dusk');
     WORLD.setTime(0.745, 30000); WORLD.wind = 0.6;
-    await N('As the sun began its descent toward the skyline, the air carried a tolerable coolness.');
     WORLD.setSpeed(1.4);
-    await N('But the guide increased his pace, and trouble loomed in the air.');
+    await N('As the sun went down the air cooled. But the guide increased his pace, and trouble loomed in the air.');
     const a = P(1), b = P(2);
     a.mode = b.mode = 'free'; a.forceWalk = b.forceWalk = 0; a.pose = b.pose = 'stand';
     bub(a, 'I can’t… I can’t go on.', 2600, 'weary');
@@ -245,9 +257,8 @@
     }
     adjust(i === 0 ? { will: -2, obedience: 1 } : { will: -2, dignity: 1 });
     const go = WORLD.sendToVan([a, b]);
-    if (await check('will', 12, 'Find a second wind')) { adjust({ will: 1 }); await N('Somewhere deep inside, you find a second wind.'); }
-    await N('They walk to the van in a state of utter dejection.');
-    await TH(i === 0 ? 'To win would be something to be proud of for the rest of my life. I will not stop now.' : 'I no longer care about the prize. I only want to see how all this ends.');
+    if (await check('will', 12, 'Find a second wind')) { adjust({ will: 1 }); T('Somewhere deep inside, you find a second wind.'); }
+    T(i === 0 ? 'To win would be something to be proud of for the rest of my life. I will not stop now.' : 'I no longer care about the prize. I only want to see how all this ends.');
     await go;
     return null;
   }
@@ -258,12 +269,11 @@
     await N('Then what we had feared came to pass. The guide broke into a rapid run as night descended upon us.');
     WORLD.setSpeed(2.2);
     const r = await MG.nightRun();
-    if (r.hits >= 4) adjust({ will: -2 }); else if (r.hits >= 2) adjust({ will: -1 }); else if (r.hits === 0) adjust({ will: 1 });
-    await N('We were no longer able to think clearly. Only good fortune, we thought, could ever win this race.');
+    if (r.hits >= 3) adjust({ will: -2 }); else if (r.hits >= 2) adjust({ will: -1 }); else if (r.hits === 0) adjust({ will: 1 });
+    T('Only good fortune could ever win this race.');
     await WORLD.whistle(true); WORLD.setSpeed(0);
     await G('Dinner and then sleep. At midnight we continue the march. Two hours later your cards will be collected. We reach our destination at sunrise.');
     WORLD.campSetup();
-    await N('A pole with a lamp hanging from it was stuck in the ground. We were not very far from a big hill.');
     sitAll(true);
     const youth = P(10); const g = guide();
     youth.mode = 'free'; youth.pose = 'sit';
@@ -281,7 +291,7 @@
     youth.pose = 'point'; await wait(500);
     // the slap
     WORLD.slowMo(1400); g.pose = 'raise'; await wait(250);
-    SFX.slap(); WORLD.flash(); WORLD.shake(350, 0.014);
+    SFX.slap(); WORLD.flash(); WORLD.shake(350, 0.014); UI.event('The slap', 'impact', 'bolt'); UI.burst(youth, '#ff4a3a', true);
     youth.pose = 'fallen'; g.pose = 'stand'; UI.slapped = true;
     await WORLD.freeze(TEST ? 50 : 700);
     await N('The guide slapped him so hard that he was thrown to the ground.');
@@ -293,11 +303,11 @@
       { id: 'd6b', t: 'Shout “We will not be insulted!”', h: 'Add your voice to theirs.', short: 'Shout', check: { stat: 'dignity' } },
       { id: 'd6c', t: 'Step between the guide and the fallen youth', h: 'Put your body in the way.', short: 'Step between them', check: { stat: 'will' } }]);
     st.stance = ['silent', 'voice', 'shield'][i];
-    if (i === 0) { adjust({ obedience: 1, dignity: -2 }); me().pose = 'stand'; await TH('My mouth is dry. My silence feels like his rules, still living inside me.'); }
+    if (i === 0) { adjust({ obedience: 1, dignity: -2 }); me().pose = 'stand'; T('My mouth is dry. My silence feels like his rules, still living inside me.'); }
     else if (i === 1) {
       adjust({ dignity: 2 }); me().pose = 'raise';
       const heard = await check('dignity', 12, 'Make them hear you');
-      await Q('you', 'We will not be insulted!', me()); SFX.roar();
+      await Q('you', 'We will not be insulted!', me()); SFX.roar(); UI.event('The camp rises', 'big', 'fist');
       await N(heard ? 'Your voice rises above all the others. The whole camp takes up your words: “This is an insult. We will not be insulted!”' : 'Your voice cracks on the last word, but the others carry it for you: “This is an insult. We will not be insulted!”');
     }
     else {
@@ -306,14 +316,12 @@
       const held = await check('will', 12, 'Stand your ground');
       await N(held ? 'You step over the fallen youth and stand between him and the guide. The guide’s eyes meet yours, and it is his hand that lowers first.' : 'You step between them. The guide’s eyes meet yours and you flinch, but you do not move.');
     }
-    await N('The guide scanned our faces with charged calm.');
     await G('This is an all-out rebellion. I announce the journey canceled. You will be brought to account before the Association’s Board of Directors. I’m withdrawing immediately.');
     g.dir = -1; g.forceWalk = 1; g.pose = 'stand';
     WORLD.activePeople().forEach(p => { if (p.pose === 'raise') p.pose = 'stand'; });
     await WORLD.tween({ targets: g, x: WORLD.vanHome().x + WORLD.M.vanW * 0.2, duration: 2200 });
     await WORLD.tween({ targets: g.c, alpha: 0, duration: 400 }); g.c.setVisible(false); g.c.setAlpha(1);
     const lamp = WORLD.lampGone();
-    await N('He walked straight to the van. His assistants carried away the lamp.');
     await lamp;
     const off = WORLD.vanDriveOff();
     await N('Within a minute we heard the engine revving up, and saw the van drive off into the darkness, leaving us without a guide.');
@@ -322,8 +330,7 @@
     const lines = ['How dare he leave us in the desert without guidance?', 'We will raise the matter before the Supreme Committee.', 'But we must think about the situation we’re facing now.', 'Which way shall we go?', 'Let’s put forward suggestions and then take a vote.'];
     const speakers = WORLD.activePeople().filter(p => !p.player);
     lines.forEach((l, k) => setTimeout(() => speakers[k % speakers.length] && bub(speakers[k % speakers.length], l, 2600, 'crowd'), WORLD.fast * k * 1100));
-    await N('We stood together in a circle, in a state of shock. Then reactions came from every direction.');
-    await N('The conflict of opinion was so wild that almost no two people agreed. After a violent debate, five schools of thought emerged.');
+    await N('After a violent debate, five schools of thought emerged.');
     return null;
   }
 
@@ -393,7 +400,7 @@
     found.add(id); taken.add(id); saveProgress();
     UI.hideNarr(); UI.clearBubbles();
     await endingScene(id);
-    await wait(2400);
+    await wait(1800);
     SFX.chime();
     const n = Object.keys(ENDINGS).indexOf(id) + 1;
     $('end-kicker').textContent = `Ending ${n} of 8`;
@@ -418,10 +425,10 @@
     if (running) return; running = true;
     st = freshState(); st.name = ($('sign-name').value || '').trim() || 'Participant'; UI.playerName = st.name; UI.slapped = false;
     UI.renderMeters(st); $('meters').classList.remove('hidden');
-    WORLD.resetCast();
+    WORLD.resetCast(); document.body.classList.add('playing');
     let end = null;
     for (const sc of [s1, s2, s3, s4, s5, s6, s7]) { end = await sc(); if (end) break; }
-    running = false;
+    running = false; document.body.classList.remove('playing');
     await showEnding(end);
   }
 
