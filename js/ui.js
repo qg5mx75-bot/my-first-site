@@ -62,10 +62,10 @@ window.UI = (function () {
   U.hideNarr = () => { $('narr').classList.add('hidden'); WORLD.focusOn && WORLD.focusOn(null); };
 
   // ---------- thoughts ----------
-  U.thought = (text, ms) => { if (window.VOICES) VOICES.speak(text, 'you', { think: true });
+  U.thought = (text, ms) => { const v = window.VOICES ? VOICES.speak(text, 'you', { think: true }) : 0;
     const d = document.createElement('div'); d.className = 'thought'; d.textContent = text;
     const box = $('thoughts'); box.innerHTML = ''; box.appendChild(d);
-    setTimeout(() => d.remove(), (ms || 6000));
+    setTimeout(() => d.remove(), Math.max(ms || 6000, v + 500));
   };
 
   // ---------- choices (inside the dialogue frame) ----------
@@ -136,11 +136,12 @@ window.UI = (function () {
     const d = document.createElement('div'); d.className = 'bub' + (cls ? ' ' + cls : '');
     if (who && CHARS.C[who]) { const c = CHARS.C[who]; d.style.setProperty('--bc', c.color); const w = document.createElement('span'); w.className = 'who'; w.textContent = who === 'you' ? U.playerName : c.name; d.appendChild(w); }
     d.appendChild(document.createTextNode(text)); $('bubbles').appendChild(d);
-    if (who && !cls && window.VOICES) VOICES.speak(text, who, { soft: true });
+    const v = who && !cls && window.VOICES ? VOICES.speak(text, who, { soft: true }) : 0;
+    if (ms && v) ms = Math.max(ms, v + 450);           // stay up until the line has been said
     const b = { d, person }; bubs.add(b); positionBubble(b);
     const kill = () => { if (!bubs.has(b)) return; bubs.delete(b); d.style.opacity = 0; setTimeout(() => d.remove(), 400); };
     if (ms !== 0) setTimeout(kill, ms || 2600);
-    b.kill = kill; return b;
+    b.kill = kill; b.ms = ms || 2600; return b;
   };
   function positionBubble(b) {
     if (!b.person || !window.WORLD || !WORLD.screenPos) return;

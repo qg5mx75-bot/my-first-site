@@ -45,7 +45,9 @@
   const P = i => WORLD.person(i);
   const me = () => WORLD.player();
   const guide = () => WORLD.guide();
-  const bub = (p, t, ms, who) => { if (p && !p.act && ['stand', 'sit'].includes(p.pose)) WORLD.act(p, 'talk', (ms || 2800) / 1000 * 0.8); return UI.bubble(p, t, ms || 2800, null, who); };
+  const bub = (p, t, ms, who) => { const b = UI.bubble(p, t, ms || 2800, null, who); if (p && !p.act && ['stand', 'sit'].includes(p.pose)) WORLD.act(p, 'talk', b.ms / 1000 * 0.8); return b; };
+  // let every line already queued be said in full before the scene moves on (instant when voices are off)
+  const hush = (min = 0) => wait(Math.max(min, window.VOICES ? VOICES.until() : 0));
   const decide = async (dec, prompt, opts) => {
     const i = await UI.choose(prompt, opts);
     record(dec, opts[i].id, opts[i].short || opts[i].t);
@@ -118,7 +120,7 @@
     if (i === 0) {
       adjust({ obedience: 1, dignity: -1 });
       await N('You stare straight ahead. He turns and whispers the same question to the man on his other side.');
-      WORLD.act(whisperer, null); whisperer.dir = -1; bub(whisperer, 'Have you got a match?', 2000, 'man'); WORLD.act(whisperer, 'whisper', 2); await wait(900); whisperer.dir = 1; bub(other, 'No, sorry…', 1600, 'neighbour'); await wait(700);
+      WORLD.act(whisperer, null); whisperer.dir = -1; bub(whisperer, 'Have you got a match?', 2000, 'man'); WORLD.act(whisperer, 'whisper', 2); await hush(900); whisperer.dir = 1; bub(other, 'No, sorry…', 1600, 'neighbour'); await hush(700);
       WORLD.setSpeed(0); WORLD.guideTurn(true);
       await N('The guide halted at once and turned on them. It was as if he had seen them with a third eye.');
       await G('To the van.');
@@ -214,10 +216,10 @@
     const smoker = P(4), laugher = P(5);
     const events = (async () => {
       await wait(2500); WORLD.act(smoker, null); bub(smoker, 'May I smoke a cigarette here?', 2400, 'man'); setTimeout(() => WORLD.act(smoker, 'smoke'), 900);
-      await wait(1800); bub(guide(), 'Go to the van!', 2200, 'guide');
-      await wait(1600); SFX.laugh(); WORLD.act(laugher, 'laugh', 2.2); UI.bubble(laugher, 'Ha! Ha!', 1500, null, 'laugher');
-      await wait(1500); bub(guide(), 'And you too, at once.', 2400, 'guide');
-      await wait(1500); smoker.pose = 'stand'; laugher.pose = 'stand'; WORLD.act(laugher, null);
+      await hush(1800); bub(guide(), 'Go to the van!', 2200, 'guide');
+      await hush(1600); SFX.laugh(); WORLD.act(laugher, 'laugh', 2.2); UI.bubble(laugher, 'Ha! Ha!', 1500, null, 'laugher');
+      await hush(1500); bub(guide(), 'And you too, at once.', 2400, 'guide');
+      await hush(1500); smoker.pose = 'stand'; laugher.pose = 'stand'; WORLD.act(laugher, null);
       await WORLD.sendToVan([smoker, laugher]);
     })();
     const r = await MG.lunch([
@@ -307,7 +309,7 @@
     await WORLD.freeze(TEST ? 50 : 700);
     await N('The guide slapped him so hard that he was thrown to the ground.');
     SFX.roar(); WORLD.activePeople().forEach(p => { if (p !== youth && !p.player) p.pose = 'raise'; });
-    bub(P(7), 'This is an insult!', 2600, 'crowd'); setTimeout(() => P(16).c.visible && bub(P(16), 'You’ve got to know your limits!', 2600, 'crowd'), 700);
+    bub(P(7), 'This is an insult!', 2600, 'crowd'); await hush(700); if (P(16).c.visible) bub(P(16), 'You’ve got to know your limits!', 2600, 'crowd'); await hush();
     await N('Suddenly our pent-up fury exploded. We no longer cared for the race or the rules.');
     const i = await decide('D6', 'The camp roars around you. What do you do?', [
       { id: 'd6a', t: 'Stay silent', h: 'Keep your head down.' },
@@ -340,7 +342,7 @@
     youth.pose = 'sit';
     const lines = ['How dare he leave us in the desert without guidance?', 'We will raise the matter before the Supreme Committee.', 'But we must think about the situation we’re facing now.', 'Which way shall we go?', 'Let’s put forward suggestions and then take a vote.'];
     const speakers = WORLD.activePeople().filter(p => !p.player);
-    lines.forEach((l, k) => setTimeout(() => speakers[k % speakers.length] && bub(speakers[k % speakers.length], l, 2600, 'crowd'), WORLD.fast * k * 1100));
+    for (let k = 0; k < lines.length; k++) { const sp = speakers[k % speakers.length]; if (sp) bub(sp, lines[k], 2600, 'crowd'); await hush(1100); }
     await N('After a violent debate, five schools of thought emerged.');
     return null;
   }

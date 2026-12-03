@@ -42,7 +42,7 @@ const url = 'file://' + path.resolve(__dirname, '..', 'index.html') + '?test=1';
     const addW = (who, t) => out.push({ key: VOICES.keyOf(who, t), who, text: t.replace(/[“”"]/g, '').replace(/…/g, '...').replace(/\s+/g, ' ').trim() });
     fromMain.forEach(add);
     ['You copy him step for step, like a machine.', 'You held your tongue.', 'Don’t laugh. Don’t laugh.', 'Where is he taking us?! Just ask him!'].forEach(t => addW('you', t));
-    ['Psst… psst…', 'Hey… what did you guess?'].forEach(t => addW('neighbour', t));
+    ['Psst… psst…', 'Hey… what did you guess?', 'Psst!', 'Your guess?'].forEach(t => addW('neighbour', t));
     MG.GROUPS.forEach(g => g.lines.forEach(t => addW('crowd', t)));
     return out;
   }, fromMain);

@@ -51,46 +51,74 @@ window.VOICES = (function () {
   const CLIPS = window.VOICE_CLIPS || {};          // key -> true, from js/voice-clips.js
   const BASE = 'audio/voice/';
 
-  // two channels: main (narration + dialogue, interrupts) and side (bubbles + thoughts, never talks over main)
+  // Two channels that never talk over each other:
+  // main = narration and dialogue (a new main line replaces the previous one, but waits for a side line to finish);
+  // side = speech bubbles and thoughts, queued and played one after another, never cut off.
   const mk = () => { const a = new Audio(); a.preload = 'auto'; return a; };
   const main = mk(), side = mk();
-  let pendingSide = null;
+  const len = key => (typeof CLIPS[key] === 'number' ? CLIPS[key] : 2.5) * 1000;
+  const left = a => (!a.paused && !a.ended && isFinite(a.duration)) ? Math.max(0, (a.duration - a.currentTime) * 1000) : (!a.paused && !a.ended ? 1500 : 0);
   const busy = a => !a.paused && !a.ended;
-  main.addEventListener('ended', () => { if (pendingSide && Date.now() - pendingSide.at < 4000) { const p = pendingSide; pendingSide = null; playOn(side, p.key, p.vol); } else pendingSide = null; });
+  let sideQ = [], mainWait = null;
+  const GAP = 180, STALE = 12000;
   function playOn(a, key, vol) {
     a.pause(); a.src = BASE + key + '.mp3'; a.volume = vol; a.currentTime = 0;
-    const pr = a.play(); if (pr && pr.catch) pr.catch(() => {});
+    const pr = a.play(); if (pr && pr.catch) pr.catch(() => { setTimeout(pump, 50); });
   }
+  function pump() {
+    if (busy(side) || busy(main)) return;
+    if (mainWait) { const m = mainWait; mainWait = null; playOn(main, m.key, m.vol); return; }
+    while (sideQ.length && Date.now() - sideQ[0].at > STALE) sideQ.shift();   // too late to still make sense
+    if (sideQ.length) { const n = sideQ.shift(); playOn(side, n.key, n.vol); }
+  }
+  main.addEventListener('ended', () => setTimeout(pump, GAP));
+  side.addEventListener('ended', () => setTimeout(pump, GAP));
+  // ms until everything already playing or waiting has been said
+  const until = () => {
+    if (blocked()) return 0;
+    let t = Math.max(left(main), left(side));
+    if (mainWait) t += GAP + len(mainWait.key);
+    sideQ.forEach(n => { t += GAP + len(n.key); });
+    return t;
+  };
   function synthSpeak(text, who, opts) {
-    if (!ok || who === 'narrator') return false;
-    if (!opts.interrupt && synth.speaking) return false;
+    if (!ok || who === 'narrator') return 0;
+    if (busy(main) || busy(side)) return 0;
+    if (!opts.interrupt && synth.speaking) return 0;
     if (opts.interrupt) synth.cancel();
     const p = PROFILE[who] || PROFILE.you;
     const u = new SpeechSynthesisUtterance(clean(text));
     const v = pick(who); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
     u.pitch = p.pitch; u.rate = p.rate * (opts.think ? 0.92 : 1); u.volume = opts.think ? 0.65 : (opts.soft ? 0.7 : 1);
-    synth.speak(u); return true;
+    synth.speak(u); return clean(text).length * 70 + 400;
   }
 
-  // speak a line; interrupt = main channel (cuts whatever was playing), otherwise side channel
+  // speak a line; interrupt = main channel, otherwise side channel.
+  // Returns roughly how many ms from now the line will have finished (0 = not spoken).
   function speak(text, who, opts) {
     opts = opts || {}; who = who || 'narrator';
     const key = keyOf(who, text);
     if (window.__voiceCapture) window.__voiceCapture.push({ key, who, text: clean(text) });
-    if (blocked()) return false;
+    if (blocked()) return 0;
     if (!CLIPS[key]) return synthSpeak(text, who, opts);
+    if (opts.ifFree && until() > 0) return 0;          // background chatter: only into silence
     const vol = opts.think ? 0.7 : opts.soft ? 0.8 : 1;
-    if (opts.interrupt) { if (ok) synth.cancel(); pendingSide = null; side.pause(); playOn(main, key, vol); return true; }
-    if (busy(side)) return false;
-    if (busy(main)) { pendingSide = { key, vol, at: Date.now() }; return true; }
-    playOn(side, key, vol); return true;
+    if (opts.interrupt) {
+      if (ok) synth.cancel();
+      if (busy(main)) main.pause();                      // the player moved on: drop the old line
+      if (busy(side)) { mainWait = { key, vol }; return left(side) + GAP + len(key); }
+      mainWait = null; playOn(main, key, vol); return len(key);
+    }
+    const ahead = until();
+    sideQ.push({ key, vol, at: Date.now() }); pump();
+    return (ahead ? ahead + GAP : 0) + len(key);
   }
   // read several lines one after another on the main channel (ending card)
   function speakSeq(lines, who) {
     let i = 0; const next = () => { if (i >= lines.length) { main.removeEventListener('ended', next); return; } speak(lines[i++], who, { interrupt: true }); };
     main.removeEventListener('ended', main._seq || (() => {})); main._seq = next; main.addEventListener('ended', next); next();
   }
-  const stop = () => { if (ok) synth.cancel(); main.pause(); side.pause(); pendingSide = null; if (main._seq) main.removeEventListener('ended', main._seq); };
+  const stop = () => { if (ok) synth.cancel(); main.pause(); side.pause(); sideQ = []; mainWait = null; if (main._seq) main.removeEventListener('ended', main._seq); };
   // iOS/Safari need audio started inside a user gesture
   let primed = false;
   const SILENT = BASE + 'silence.mp3';
@@ -102,5 +130,5 @@ window.VOICES = (function () {
   const setEnabled = v => { enabled = v; if (!v) stop(); try { localStorage.setItem('starlit.voices', v ? '1' : '0'); } catch (e) {} };
   const hasClips = Object.keys(CLIPS).length > 0;
 
-  return { ok: ok || hasClips, speak, speakSeq, stop, prime, setEnabled, keyOf, isEnabled: () => enabled && (ok || hasClips) };
+  return { ok: ok || hasClips, speak, speakSeq, stop, until, prime, setEnabled, keyOf, isEnabled: () => enabled && (ok || hasClips) };
 })();
