@@ -1,35 +1,132 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>موقعي الأول</title>
-  <style>
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: "Segoe UI", Tahoma, sans-serif;
-      background: linear-gradient(135deg, #0f172a, #1e3a8a);
-      color: #f8fafc;
-      text-align: center;
-    }
-    .card {
-      background: rgba(255, 255, 255, 0.08);
-      padding: 40px 32px;
-      border-radius: 20px;
-      max-width: 480px;
-    }
-    h1 { margin: 0 0 12px; font-size: 2rem; }
-    p { margin: 0; line-height: 1.8; color: #cbd5e1; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Under a Starlit Sky</title>
+<meta name="description" content="An interactive narrative game based on Naguib Mahfouz's short story “Under a Starlit Sky” (trans. Rasheed El-Enany).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Caveat:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="card">
-    <h1>أهلاً بك 👋</h1>
-    <p>هذا أول موقع لي، منشور مجاناً على GitHub Pages.</p>
+<div id="game" aria-hidden="true"></div>
+<div id="flash"></div>
+<div id="bubbles"></div>
+<div id="thoughts" aria-live="polite"></div>
+<div id="pops"></div>
+
+<!-- HUD -->
+<header id="hud" class="hidden">
+  <div id="meters" role="group" aria-label="Your meters"></div>
+  <div id="hud-btns">
+    <button id="btn-card" class="icon-btn" title="Race card (C)" aria-label="Race card">
+      <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></button>
+    <button id="btn-map" class="icon-btn" title="Story map" aria-label="Story map">
+      <svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="5" rx="1"/><rect x="3" y="16.5" width="6" height="5" rx="1"/><rect x="15" y="16.5" width="6" height="5" rx="1"/><path d="M12 7.5v4M6 16.5v-5h12v5"/></svg></button>
+    <button id="btn-motion" class="icon-btn" title="Reduce motion" aria-label="Reduce motion" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M3 12h3l3-7 4 14 3-7h5"/></svg></button>
+    <button id="btn-mute" class="icon-btn" title="Sound (M)" aria-label="Mute sound" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M16 9l5 6M21 9l-5 6"/></svg></button>
   </div>
+</header>
+<div id="scene-label" aria-live="polite"></div>
+
+<!-- Narration -->
+<section id="narr" class="hidden" aria-live="polite">
+  <div id="speaker"></div>
+  <p id="narr-text"></p>
+  <div id="narr-next" aria-hidden="true">▼</div>
+</section>
+<div id="choices" class="hidden" role="group" aria-label="Choices"></div>
+
+<!-- Mini-game HUD -->
+<section id="mg" class="hidden">
+  <div id="mg-head"><span id="mg-title"></span><button id="mg-skip" class="ghost">Skip ›</button></div>
+  <p id="mg-help"></p>
+  <div id="mg-body"></div>
+</section>
+
+<!-- Overlays -->
+<section id="title" class="screen">
+  <div class="title-inner">
+    <p class="kicker">Naguib Mahfouz · translated by Rasheed El-Enany</p>
+    <h1>Under a<br>Starlit Sky</h1>
+    <p class="sub">An interactive desert race. Seven choices. Eight endings.<br>Silence is the first rule.</p>
+    <div class="title-btns">
+      <button id="btn-begin" class="primary">Begin the race</button>
+      <button id="btn-title-map" class="ghost">Story map</button>
+    </div>
+    <p id="found-title" class="found"></p>
+    <p class="keys">Mouse or touch · keys <b>1 2 3</b> choose · <b>Space</b> continues · <b>M</b> mutes</p>
+  </div>
+</section>
+
+<section id="signcard" class="screen hidden">
+  <div class="card paper">
+    <p class="card-org">Sports Club Association</p>
+    <h2>The Annual Desert Race</h2>
+    <ol class="rules">
+      <li>Follow the guide. Do not ask where you are going.</li>
+      <li>Silence. Talking is forbidden; addressing the guide is “a sin”.</li>
+      <li>No smoking. No laughing. No rest unless the whistle allows it.</li>
+      <li>Whoever breaks a rule goes <b>to the van</b>.</li>
+      <li>Guess the destination oasis. Everyone who guesses right wins the full prize.</li>
+    </ol>
+    <label for="sign-name" class="sign-label">Sign here to accept the rules</label>
+    <div class="sign-row">
+      <input id="sign-name" maxlength="22" placeholder="Your name" autocomplete="off">
+      <button id="btn-sign" class="primary">Sign</button>
+    </div>
+    <div id="signature" aria-hidden="true"></div>
+  </div>
+</section>
+
+<section id="racecard" class="screen hidden" role="dialog" aria-label="Race card">
+  <div class="card paper">
+    <button class="close" data-close="racecard" aria-label="Close">×</button>
+    <p class="card-org">Race card</p>
+    <div id="rc-body"></div>
+  </div>
+</section>
+
+<section id="ending" class="screen hidden" aria-live="polite">
+  <div class="card ending-card">
+    <p class="kicker" id="end-kicker">Ending</p>
+    <h2 id="end-title"></h2>
+    <p id="end-theme" class="theme"></p>
+    <div id="end-text"></div>
+    <div class="question"><b>Discuss:</b> <span id="end-q"></span></div>
+    <div id="end-meters"></div>
+    <p id="end-path" class="path"></p>
+    <p id="end-found" class="found"></p>
+    <div class="title-btns">
+      <button id="btn-again" class="primary">Play again</button>
+      <button id="btn-end-map" class="ghost">Story map</button>
+    </div>
+  </div>
+</section>
+
+<section id="map" class="screen hidden" role="dialog" aria-label="Story map">
+  <div class="map-wrap">
+    <div class="map-head">
+      <h2>Story map</h2>
+      <div class="legend"><span class="lg d">Decision</span><span class="lg p">Path</span><span class="lg e">Ending</span><span class="lg t">Taken</span></div>
+      <button class="close" data-close="map" aria-label="Close">×</button>
+    </div>
+    <div id="map-svg"></div>
+  </div>
+</section>
+
+<noscript><p style="padding:2em;color:#fff">This game needs JavaScript.</p></noscript>
+<script src="vendor/phaser.min.js"></script>
+<script src="js/story.js"></script>
+<script src="js/flowchart.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/world.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/minigames.js"></script>
+<script src="js/main.js"></script>
 </body>
 </html>

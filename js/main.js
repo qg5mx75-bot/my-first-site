@@ -1,0 +1,481 @@
+// Story flow: seven decision points, five mini-games, eight endings.
+(function () {
+  const $ = UI.$; const { STANCE_LINES, ENDINGS, GUESSES, oasisText } = STORY;
+  const qs = new URLSearchParams(location.search);
+  const TEST = qs.has('test');
+  if (TEST) { WORLD.fast = 0.03; UI.fast = true; UI.auto = true; }
+  else if (qs.has('fast')) { WORLD.fast = 0.25; UI.fast = true; }
+
+  // ---------- persistence ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('starlit.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('starlit.' + k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const found = new Set(store.get('found', []));
+  const taken = new Set(store.get('taken', []));
+  const saveProgress = () => { store.set('found', [...found]); store.set('taken', [...taken]); };
+
+  // ---------- state ----------
+  let st;
+  function freshState() { return { will: 10, dignity: 5, obedience: 0, guess: null, stance: null, name: 'Participant', path: [], ids: [] }; }
+  function adjust(ch) {
+    for (const k of Object.keys(ch)) {
+      const before = st[k]; st[k] = Math.max(0, Math.min(10, st[k] + ch[k])); const d = st[k] - before;
+      if (d) UI.pop(k, d); else if (ch[k]) UI.pop(k, ch[k]);
+    }
+    UI.renderMeters(st);
+  }
+  function record(dec, optId, label) { st.ids.push(dec, optId); st.path.push(label); taken.add(dec); taken.add(optId); saveProgress(); }
+
+  // ---------- shorthand ----------
+  const N = t => UI.say(t);
+  const G = t => UI.say(t, { kind: 'say', speaker: 'The guide' });
+  const Q = (who, t) => UI.say(t, { kind: 'say', speaker: who });
+  const TH = t => UI.say(t, { kind: 'think' });
+  const T = (t, ms) => UI.thought(t, ms);
+  const wait = ms => WORLD.wait(ms);
+  const P = i => WORLD.person(i);
+  const me = () => WORLD.player();
+  const guide = () => WORLD.guide();
+  const bub = (p, t, ms) => UI.bubble(p, t, ms || 2800);
+  const decide = async (dec, prompt, opts) => {
+    const i = await UI.choose(prompt, opts);
+    record(dec, opts[i].id, opts[i].short || opts[i].t);
+    return i;
+  };
+  const sitAll = on => WORLD.activePeople().forEach(p => { if (p.mode !== 'gone') p.pose = on ? 'sit' : 'stand'; });
+
+  // ---------- scenes ----------
+  async function s1() {
+    UI.sceneLabel('I · The appointed morning');
+    await WORLD.setTime(0.045); WORLD.wind = 0.3; WORLD.showCast(true); WORLD.setSpeed(0);
+    WORLD.setTime(0.14, 26000);
+    await N('On the appointed morning the team gathered in a state of perfect readiness.');
+    await N('Winter was on the retreat. We all wore woolen trousers, gray jumpers, white cotton caps and rubber shoes.');
+    const van = WORLD.vanArrive();
+    await N('A medium-sized van arrived and was loaded with dry food and water bottles.');
+    await van;
+    const g = WORLD.guideEnter();
+    await N('A very tall man with clear-cut features came toward us. He was dressed like us, except for a silver whistle that hung on his broad chest.');
+    await g;
+    await G('I’m your guide. Have you read the rules?');
+    await N('We answered yes. Each of us must guess the destination oasis and write the answer on our race card.');
+    T('The desert stretches out forever. Where is he taking us?');
+    const i = await decide('D1', 'Write your guess on the race card', [
+      { id: 'd1a', t: GUESSES.rock.label, h: 'Trust what you know of the desert.' },
+      { id: 'd1b', t: GUESSES.north.label, h: 'Follow the old maps.' },
+      { id: 'd1c', t: GUESSES.desert.label, h: 'Refuse to pretend you know.' }]);
+    st.guess = ['rock', 'north', 'desert'][i];
+    if (i === 2) { adjust({ dignity: 1 }); T('I will not pretend to know what nobody knows.'); }
+    else T(i === 0 ? 'There is always water beyond the great rocks. I am almost sure.' : 'The old maps never lie. Or do they?');
+    await WORLD.whistle();
+    await G('Follow me!');
+    WORLD.setSpeed(1);
+    await N('Thus our journey through the desert began, the van following us slowly.');
+    return null;
+  }
+
+  async function s2() {
+    UI.sceneLabel('II · The silence');
+    WORLD.setTime(0.26, 40000); WORLD.wind = 0.5;
+    await N('We walked in silence. Talking was forbidden, and speaking to the guide was considered a sin.');
+    await N('Our feet plowed endlessly in the sand. Time grew heavy. Was there no place for rest?');
+    const r = await MG.silence();
+    if (r.caught) { adjust({ dignity: -Math.min(2, r.caught) }); await N('The guide’s third eye had found you. You walk on, feeling smaller.'); }
+    else { if (r.held >= 3) adjust({ will: 1 }); await N('You held your tongue. The silence is heavier than the sand.'); }
+    const whisperer = P(14), other = P(13);
+    bub(whisperer, 'Psst… have you got a match?', 3200);
+    await N('The man beside you leans close and whispers: “Have you got a match?”');
+    T('One small word. Who could hear it in all this wind?');
+    const i = await decide('D2', 'He waits for an answer…', [
+      { id: 'd2a', t: 'Say nothing', h: 'Keep the rule. Eyes straight ahead.' },
+      { id: 'd2c', t: 'Slip him your matchbox', h: 'Help him, without a word.' },
+      { id: 'd2b', t: 'Whisper back “Sorry, I don’t have one”', h: 'Only a few small, polite words.', short: 'Whisper back' }]);
+    if (i === 0) {
+      adjust({ obedience: 1, dignity: -1 });
+      await N('You stare straight ahead. He turns and whispers the same question to the man on his other side.');
+      bub(whisperer, 'Have you got a match?', 2000); await wait(900); bub(other, 'No, sorry…', 1600); await wait(700);
+      WORLD.setSpeed(0); WORLD.guideTurn(true);
+      await N('The guide halted at once and turned on them. It was as if he had seen them with a third eye.');
+      await G('To the van.');
+      await Q('The man', 'I only asked him for a match to light a cigarette.');
+      await G('Smoking is forbidden too. Go!');
+      const go = WORLD.sendToVan([whisperer, other]);
+      await N('You could read protest in their eyes, but they had no choice. They walked to the van, trailing their disappointment behind them.');
+      await go;
+      await G('My duty allows no leeway to the lax, the lazy, or the dishonest.');
+      WORLD.guideTurn(false); WORLD.setSpeed(1);
+      await TH('I did nothing wrong. I did nothing at all. So why do I feel guilty?');
+    } else if (i === 1) {
+      adjust({ dignity: 1, obedience: -1 });
+      await N('Without a word, you press your matchbox into his hand.');
+      WORLD.matchFlare(whisperer);
+      await N('He strikes a match. A tiny flame flares in the morning air.');
+      WORLD.setSpeed(0); WORLD.guideTurn(true); await WORLD.whistle();
+      await G('To the van.');
+      await Q('The man', 'I only wanted to light a cigarette.');
+      await G('Smoking is forbidden too. Go!');
+      const go = WORLD.sendToVan([whisperer]);
+      await N('He walks to the van alone. He does not look at you. He does not give you away.');
+      await go;
+      await G('My duty allows no leeway to the lax, the lazy, or the dishonest.');
+      WORLD.guideTurn(false); WORLD.setSpeed(1);
+      await TH('The guide never saw my hand. The system punishes only what it can see.');
+    } else {
+      bub(me(), 'Sorry, I don’t have one.', 2400);
+      await wait(600); WORLD.setSpeed(0); WORLD.guideTurn(true); await WORLD.whistle();
+      await G('To the van.');
+      await WORLD.sendToVan([whisperer, me()], { stay: true });
+      return 'E1';
+    }
+    return null;
+  }
+
+  async function s3() {
+    UI.sceneLabel('III · “Copy me!”');
+    WORLD.setTime(0.43, 26000); WORLD.wind = 0.4;
+    await N('By noon we were overcome with exhaustion. It was a cruel test for our sense of dignity, even though many saw it as nothing more than an entertaining game.');
+    await WORLD.whistle(true);
+    await G('Copy me!');
+    WORLD.setSpeed(2.2);
+    await N('He started to run. We had hoped he would let us rest, not ask us to run.');
+    const r = await MG.rhythm();
+    let wl = 0; if (r.misses >= 10) wl = 2; else if (r.misses >= 5) wl = 1; if (r.staggers) wl += 1; wl = Math.min(2, wl);
+    if (wl) adjust({ will: -wl }); else if (r.misses <= 2 && r.hits > 0) adjust({ obedience: 1 });
+    await N(wl ? 'Your legs burn. Every missed step costs you something.' : 'You copy him step for step, like a machine.');
+    const youth = P(9);
+    await WORLD.stumble(youth); bub(youth, 'Ah!', 1200); WORLD.setSpeed(1.6);
+    await N('A young man stumbles with a cry of pain. He stops. He cannot go on.');
+    await G('To the van!');
+    const i = await decide('D3', 'The guide runs on. What do you do?', [
+      { id: 'd3a', t: 'Keep running', h: 'The race is the race.' },
+      { id: 'd3c', t: 'Slow down, look back, then run on', h: 'At least, see him.', short: 'Look back, run on' },
+      { id: 'd3b', t: 'Stop and give him your hand', h: 'Kindness is not on the card.', short: 'Give him your hand' }]);
+    if (i === 0) {
+      adjust({ will: -3, obedience: 1 });
+      WORLD.sendToVan([youth], { limp: true });
+      await N('Thus the unfortunate fellow was out of the race, his expulsion serving to strengthen our wills.');
+      await TH('My will grows harder. That is what frightens me.');
+    } else if (i === 1) {
+      adjust({ will: -2, dignity: 1 });
+      me().dir = -1; WORLD.sendToVan([youth], { limp: true });
+      await N('You look back. He sits in the sand, holding his ankle, watching the van come for him.');
+      me().dir = 1;
+      await N('Then the whistle pulls you forward, and you run on.');
+    } else {
+      WORLD.setSpeed(0);
+      bub(me(), 'Take my hand.', 2000);
+      await wait(800); await WORLD.whistle(true);
+      await WORLD.sendToVan([youth, me()], { limp: true, stay: true });
+      return 'E2';
+    }
+    return null;
+  }
+
+  async function s4() {
+    UI.sceneLabel('IV · Lunch at the great rock');
+    WORLD.setTime(0.47, 30000);
+    WORLD.showRock(TEST ? 0.15 : 0.95);
+    await N('In the distance loomed a mighty rock that looked like the head of the Sphinx from behind. The guide ran toward it, and we followed.');
+    const deadline = Date.now() + (TEST ? 300 : 9000);
+    while (WORLD.rockScreenX() > WORLD.guideHome().x + WORLD.M.charH * 1.3 && Date.now() < deadline) await new Promise(r => setTimeout(r, 50));
+    await WORLD.whistle();
+    WORLD.setSpeed(0);
+    await G('We will sit here to rest and have lunch.');
+    sitAll(true);
+    await N('We were handed a packed lunch: a roll of bread, some chips, a piece of tomato, a slice of cold meat, and an orange.');
+    const smoker = P(4), laugher = P(5);
+    const events = (async () => {
+      await wait(4500); bub(smoker, 'May I smoke a cigarette here?', 2400);
+      await wait(2400); bub(guide(), 'Go to the van!', 2200);
+      await wait(2000); SFX.laugh(); bub(laugher, 'Ha! Ha!', 1500);
+      await wait(1500); bub(guide(), 'And you too, at once.', 2400);
+      await wait(1500); smoker.pose = 'stand'; laugher.pose = 'stand';
+      await WORLD.sendToVan([smoker, laugher]);
+    })();
+    const r = await MG.lunch([
+      { at: 4.5, text: '“May I smoke a cigarette here?” one of us asks innocently.' },
+      { at: 7, text: '“Go to the van!” the guide replies calmly.' },
+      { at: 9, text: 'The man next to him lets out a sarcastic laugh.' },
+      { at: 10.5, text: '“And you too, at once.”' }]);
+    if (r.eaten >= 4) adjust({ will: 1 });
+    await N(r.eaten >= 4 ? 'You ate with great appetite and quenched your thirst. It helps, a little.' : 'You barely ate. It is hard to swallow under his stare.');
+    await events;
+    await N('The guide stared at them defiantly until they gave in to his will.');
+    await WORLD.whistle(); sitAll(false); WORLD.setSpeed(1);
+    await N('We had hardly rested when he blew his whistle and continued the march. We followed him, disaffected and silent.');
+    const i = await decide('D4', 'Was this man an idealist or a sadist?', [
+      { id: 'd4a', t: '“Rules are rules. He is only doing his duty.”', short: 'Rules are rules' },
+      { id: 'd4b', t: '“Power brings out both the best and the worst in those who have it.”', short: 'Power brings out the best and worst' },
+      { id: 'd4c', t: '“My friends told me not to come.”', short: 'My friends told me not to come' }]);
+    if (i === 0) { adjust({ obedience: 1 }); await TH('Without rules, the race would be chaos. Wouldn’t it?'); }
+    else if (i === 1) { adjust({ dignity: 1 }); await TH('The truth of a saying I once heard dawns on me. Power reveals who a man really is.'); }
+    else { adjust({ will: -1, dignity: 1 }); await TH('My friends warned me. But to win would be something to be proud of for the rest of my life…'); }
+    return null;
+  }
+
+  async function s5() {
+    UI.sceneLabel('V · The sun goes down');
+    WORLD.setTime(0.745, 30000); WORLD.wind = 0.6;
+    await N('As the sun began its descent toward the skyline, the air carried a tolerable coolness.');
+    WORLD.setSpeed(1.4);
+    await N('But the guide increased his pace, and trouble loomed in the air.');
+    const a = P(1), b = P(2);
+    a.mode = b.mode = 'free'; a.forceWalk = b.forceWalk = 0; a.pose = b.pose = 'stand';
+    bub(a, 'I can’t… I can’t go on.', 2600);
+    await N('Two young men suffered a disintegration of the will. They gave up the race of their own accord.');
+    T('Is this man immune to the tiredness we feel? Why does he seem as if he belongs to a superhuman race?', 7000);
+    const i = await decide('D5', 'They turn toward the van. And you?', [
+      { id: 'd5b', t: 'Keep going for the pride of winning', h: 'Something to be proud of for life.', short: 'Go on for pride' },
+      { id: 'd5c', t: 'Keep going just to see how it ends', h: 'The prize no longer matters.', short: 'Go on to see the end' },
+      { id: 'd5a', t: 'Walk to the van with them', h: 'Let the will give way.', short: 'Walk to the van' }]);
+    if (i === 2) {
+      WORLD.setSpeed(0);
+      await WORLD.sendToVan([a, b, me()], { stay: true });
+      return 'E3';
+    }
+    adjust(i === 0 ? { will: -2, obedience: 1 } : { will: -2, dignity: 1 });
+    const go = WORLD.sendToVan([a, b]);
+    await N('They walk to the van in a state of utter dejection.');
+    await TH(i === 0 ? 'To win would be something to be proud of for the rest of my life. I will not stop now.' : 'I no longer care about the prize. I only want to see how all this ends.');
+    await go;
+    return null;
+  }
+
+  async function s6() {
+    UI.sceneLabel('VI · The slap');
+    WORLD.setTime(0.86, 12000); WORLD.wind = 0.3;
+    await N('Then what we had feared came to pass. The guide broke into a rapid run as night descended upon us.');
+    WORLD.setSpeed(2.2);
+    const r = await MG.nightRun();
+    if (r.hits >= 4) adjust({ will: -2 }); else if (r.hits >= 2) adjust({ will: -1 }); else if (r.hits === 0) adjust({ will: 1 });
+    await N('We were no longer able to think clearly. Only good fortune, we thought, could ever win this race.');
+    await WORLD.whistle(true); WORLD.setSpeed(0);
+    await G('Dinner and then sleep. At midnight we continue the march. Two hours later your cards will be collected. We reach our destination at sunrise.');
+    WORLD.campSetup();
+    await N('A pole with a lamp hanging from it was stuck in the ground. We were not very far from a big hill.');
+    sitAll(true);
+    const youth = P(10); const g = guide();
+    youth.mode = 'free'; youth.pose = 'sit';
+    g.mode = 'free'; g.dir = -1; g.forceWalk = 1;
+    await WORLD.tween({ targets: g, x: youth.x + WORLD.M.charH * 0.55, duration: 1600 }); g.forceWalk = 0;
+    await G('You’ve got a hip flask and you’ve had two sips from it. Go to the van!');
+    youth.pose = 'stand'; youth.dir = 1;
+    await Q('The youth', 'There’s got to be a despicable spy among us!');
+    await G('Give me the flask and go to the van!');
+    await Q('The youth', 'I have no flask.');
+    await G('I will have you searched.');
+    await Q('The youth', 'No one can lay a finger on me.');
+    await G('No?');
+    g.pose = 'point'; await wait(500);
+    youth.pose = 'point'; bub(youth, '!', 600); await wait(500);
+    // the slap
+    WORLD.slowMo(1400); g.pose = 'raise'; await wait(250);
+    SFX.slap(); WORLD.flash(); WORLD.shake(350, 0.014);
+    youth.pose = 'fallen'; g.pose = 'stand';
+    await WORLD.freeze(TEST ? 50 : 700);
+    await N('The guide slapped him so hard that he was thrown to the ground.');
+    SFX.roar(); WORLD.activePeople().forEach(p => { if (p !== youth && !p.player) p.pose = 'raise'; });
+    bub(P(7), 'This is an insult!', 2600); setTimeout(() => P(16).c.visible && bub(P(16), 'You’ve got to know your limits!', 2600), 700);
+    await N('Suddenly our pent-up fury exploded. We no longer cared for the race or the rules.');
+    const i = await decide('D6', 'The camp roars around you. What do you do?', [
+      { id: 'd6a', t: 'Stay silent', h: 'Keep your head down.' },
+      { id: 'd6b', t: 'Shout “We will not be insulted!”', h: 'Add your voice to theirs.', short: 'Shout' },
+      { id: 'd6c', t: 'Step between the guide and the fallen youth', h: 'Put your body in the way.', short: 'Step between them' }]);
+    st.stance = ['silent', 'voice', 'shield'][i];
+    if (i === 0) { adjust({ obedience: 1, dignity: -2 }); me().pose = 'stand'; await TH('My mouth is dry. My silence feels like his rules, still living inside me.'); }
+    else if (i === 1) { adjust({ dignity: 2 }); me().pose = 'raise'; bub(me(), 'We will not be insulted!', 2600); SFX.roar(); await N('Your voice joins the others: “This is an insult. We will not be insulted!”'); }
+    else {
+      adjust({ dignity: 3, will: -1 }); const m = me(); m.mode = 'free'; m.pose = 'stand'; m.forceWalk = 1;
+      await WORLD.tween({ targets: m, x: (youth.x + g.x) / 2, y: youth.y + 2, duration: 1200 }); m.forceWalk = 0; m.zBoost = 1;
+      await N('You step over the fallen youth and stand between him and the guide. For a moment, the guide’s eyes meet yours.');
+    }
+    await N('The guide scanned our faces with charged calm.');
+    await G('This is an all-out rebellion. I announce the journey canceled. You will be brought to account before the Association’s Board of Directors. I’m withdrawing immediately.');
+    g.dir = -1; g.forceWalk = 1; g.pose = 'stand';
+    WORLD.activePeople().forEach(p => { if (p.pose === 'raise') p.pose = 'stand'; });
+    await WORLD.tween({ targets: g, x: WORLD.vanHome().x + WORLD.M.vanW * 0.2, duration: 2200 });
+    await WORLD.tween({ targets: g.c, alpha: 0, duration: 400 }); g.c.setVisible(false); g.c.setAlpha(1);
+    const lamp = WORLD.lampGone();
+    await N('He walked straight to the van. His assistants carried away the lamp.');
+    await lamp;
+    const off = WORLD.vanDriveOff();
+    await N('Within a minute we heard the engine revving up, and saw the van drive off into the darkness, leaving us without a guide.');
+    await off;
+    youth.pose = 'sit';
+    const lines = ['How dare he leave us in the desert without guidance?', 'We will raise the matter before the Supreme Committee.', 'But we must think about the situation we’re facing now.', 'Which way shall we go?', 'Let’s put forward suggestions and then take a vote.'];
+    const speakers = WORLD.activePeople().filter(p => !p.player);
+    lines.forEach((l, k) => setTimeout(() => speakers[k % speakers.length] && bub(speakers[k % speakers.length], l, 2600), WORLD.fast * k * 1100));
+    await N('We stood together in a circle, in a state of shock. Then reactions came from every direction.');
+    await N('The conflict of opinion was so wild that almost no two people agreed. After a violent debate, five schools of thought emerged.');
+    return null;
+  }
+
+  async function s7() {
+    UI.sceneLabel('VII · Five schools of thought');
+    WORLD.activePeople().forEach(p => { p.pose = 'stand'; if (p.mode === 'free' && p.player) p.mode = 'slot'; });
+    youthUp();
+    WORLD.toCamp();
+    const r = await MG.schools();
+    const g = r.group; const idx = MG.GROUPS.findIndex(x => x.key === g.key);
+    const ids = { stars: 'd7d', stay: 'd7a', oasis: 'd7c', tracks: 'd7b', hill: 'd7e' };
+    record('D7', ids[g.key], g.name);
+    await depart(r.groups, g);
+    return g.end;
+  }
+  function youthUp() { const y = P(10); if (y.active) { y.pose = 'stand'; y.mode = 'slot'; } }
+
+  // groups set out in five directions under the stars
+  async function depart(groups, mine) {
+    const M = WORLD.M; const mePl = me();
+    mine.members.push(mePl);
+    const jobs = groups.map(g => {
+      const dirs = {
+        stars: { dx: -M.W * 0.9, dy: -M.charH * 0.9, s: 0.45 },
+        stay: { dx: 0, dy: 0, s: 1, sit: true },
+        oasis: { dx: -M.W * 0.6, dy: M.charH * 0.25, s: 1.1 },
+        tracks: { dx: M.W * 1.0, dy: M.charH * 0.1, s: 1 },
+        hill: { dx: M.W * 0.55, dy: -M.charH * 1.1, s: 0.5 }
+      }[g.key];
+      return Promise.all(g.members.map((p, j) => {
+        if (dirs.sit) { p.pose = 'sit'; return Promise.resolve(); }
+        p.pose = 'stand'; p.dir = dirs.dx < 0 ? -1 : 1; p.forceWalk = 1;
+        const isMine = g === mine;
+        return WORLD.tween({ targets: p, wx: p.wx + dirs.dx * (isMine ? 0.35 : 1), wy: p.wy + dirs.dy * (isMine ? 0.35 : 1), ws: (p.ws || 1) * (isMine ? (1 + (dirs.s - 1) * 0.35) : dirs.s), duration: isMine ? 3800 : 6500 + j * 300, ease: 'Sine.easeIn' })
+          .then(() => { if (!isMine) p.c.setVisible(false); else p.forceWalk = 0; });
+      }));
+    });
+    // follow my group
+    const center = mine.members.reduce((s, p) => s + p.wx, 0) / mine.members.length;
+    WORLD.tween({ targets: WORLD, camX: center + (mine.key === 'stay' ? 0 : { stars: -0.3, oasis: -0.2, tracks: 0.3, hill: 0.2 }[mine.key] * M.W), duration: 3800, ease: 'Sine.easeInOut' });
+    groups.forEach(g => { if (g !== mine) WORLD.tween({ targets: g.glow, alpha: 0, duration: 2500 }); });
+    if (mine.key === 'tracks') { WORLD.showTracks(true); WORLD.wind = 1; }
+    if (mine.key === 'stars') WORLD.tween({ targets: WORLD, starBoost: 1.7, duration: 3000 });
+    await Promise.race([Promise.all(jobs), wait(4200)]);
+  }
+
+  // ---------- endings ----------
+  async function endingScene(id) {
+    const M = WORLD.M;
+    if (id === 'E1' || id === 'E2' || id === 'E3') {
+      // the line walks on without you; you climb into the van
+      WORLD.mode = 'still'; WORLD.setSpeed(1);
+      if (id === 'E3') WORLD.setTime(0.8, 9000); else WORLD.setTime(WORLD.t + 0.05, 9000);
+      WORLD.tween({ targets: WORLD, formationShift: M.W * 1.1, duration: 7000, ease: 'Sine.easeIn' });
+      WORLD.holdVan();
+      const inVan = WORLD.activePeople().filter(p => p.mode === 'free');
+      await wait(1500);
+      await Promise.all(inVan.map(p => WORLD.tween({ targets: p.c, alpha: 0, duration: 800 })));
+      inVan.forEach(p => { p.c.setVisible(false); });
+    } else if (id === 'E5') { await wait(800); WORLD.fadeTracks(6000); }
+    else if (id === 'E8') { WORLD.setTime(1.065, 14000); }
+    else if (id === 'E4') { WORLD.tween({ targets: WORLD, starBoost: 1.3, duration: 3000 }); }
+  }
+
+  async function showEnding(id) {
+    const E = ENDINGS[id];
+    found.add(id); taken.add(id); saveProgress();
+    UI.hideNarr(); UI.clearBubbles();
+    await endingScene(id);
+    await wait(2400);
+    SFX.chime();
+    const n = Object.keys(ENDINGS).indexOf(id) + 1;
+    $('end-kicker').textContent = `Ending ${n} of 8`;
+    $('end-title').textContent = E.title;
+    $('end-theme').textContent = 'Theme: ' + E.theme;
+    const paras = id === 'E6' ? oasisText(st.guess) : E.text;
+    const tx = $('end-text'); tx.innerHTML = '';
+    if (E.night && st.stance) { const p = document.createElement('p'); p.className = 'stance'; p.textContent = STANCE_LINES[st.stance]; tx.appendChild(p); }
+    paras.forEach(t => { const p = document.createElement('p'); p.textContent = t; tx.appendChild(p); });
+    $('end-q').textContent = E.q;
+    $('end-meters').innerHTML = `<span style="color:var(--will)">Will <b>${st.will}</b>/10</span><span style="color:var(--dig)">Dignity <b>${st.dignity}</b>/10</span><span style="color:var(--obe)">Obedience <b>${st.obedience}</b>/10</span>`;
+    $('end-path').textContent = 'Your path: ' + st.path.join(' → ') + ' → ' + E.title;
+    $('end-found').textContent = `${found.size} of 8 endings found`;
+    UI.show('ending'); $('ending').scrollTop = 0;
+    $('btn-again').focus({ preventScroll: true });
+    window.GAME.lastEnding = id;
+  }
+
+  // ---------- run ----------
+  let running = false;
+  async function play() {
+    if (running) return; running = true;
+    st = freshState(); st.name = ($('sign-name').value || '').trim() || 'Participant';
+    UI.renderMeters(st); $('meters').classList.remove('hidden');
+    WORLD.resetCast();
+    let end = null;
+    for (const sc of [s1, s2, s3, s4, s5, s6, s7]) { end = await sc(); if (end) break; }
+    running = false;
+    await showEnding(end);
+  }
+
+  // ---------- screens ----------
+  function openMap() {
+    $('map-svg').innerHTML = FLOW.build(STORY, { taken, found });
+    UI.show('map');
+    const close = { down: e => { if (e.key === 'Escape') { UI.hide('map'); UI.popKeys(close); return true; } return true; } };
+    UI.pushKeys(close); $('map')._keys = close;
+  }
+  function openCard() {
+    const s = st || freshState();
+    $('rc-body').innerHTML = `<h3>The Annual Desert Race</h3>
+      <p><b>Signed:</b> <span style="font:600 26px Caveat,cursive;color:#1d3a7a"></span></p>
+      <p><b>Your guess:</b> <span id="rc-guess"></span></p>
+      <p><b>Still in the race:</b> ${WORLD.activePeople ? WORLD.activePeople().length : 18} participants</p>
+      <ol class="rules"><li>Follow the guide. Do not ask where you are going.</li><li>Silence. Talking is forbidden.</li><li>No smoking. No laughing.</li><li>Whoever breaks a rule goes <b>to the van</b>.</li><li>Guess the destination oasis.</li></ol>
+      <p style="font-size:15px;color:#6b5d48"><i>“Power brings out both the best and the worst in those who have it.”</i></p>`;
+    $('rc-body').querySelector('span').textContent = s.name;
+    $('rc-guess').textContent = s.guess ? GUESSES[s.guess].label : 'not written yet';
+    UI.show('racecard');
+    const close = { down: e => { if (e.key === 'Escape' || e.key === 'c' || e.key === 'C') { UI.hide('racecard'); UI.popKeys(close); return true; } return true; } };
+    UI.pushKeys(close); $('racecard')._keys = close;
+  }
+  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { const id = b.dataset.close; UI.hide(id); if ($(id)._keys) UI.popKeys($(id)._keys); }));
+  $('btn-map').addEventListener('click', openMap); $('btn-title-map').addEventListener('click', openMap); $('btn-end-map').addEventListener('click', openMap);
+  $('btn-card').addEventListener('click', openCard);
+
+  function updateFound() { $('found-title').textContent = found.size ? `${found.size} of 8 endings found` : ''; }
+  function toSign() {
+    UI.hide('title'); UI.hide('ending'); UI.show('signcard');
+    $('signature').innerHTML = ''; $('btn-sign').disabled = false;
+    setTimeout(() => $('sign-name').focus({ preventScroll: true }), 100);
+  }
+  $('btn-begin').addEventListener('click', toSign);
+  async function sign() {
+    const name = ($('sign-name').value || '').trim() || 'Participant'; $('btn-sign').disabled = true;
+    const sig = $('signature'); sig.innerHTML = '';
+    [...name].forEach((ch, i) => { const s = document.createElement('span'); s.textContent = ch === ' ' ? ' ' : ch; s.style.animationDelay = (i * 0.07) + 's'; sig.appendChild(s); });
+    SFX.click();
+    await wait(Math.min(1600, 500 + name.length * 70));
+    UI.hide('signcard');
+    play();
+  }
+  $('btn-sign').addEventListener('click', sign);
+  $('sign-name').addEventListener('keydown', e => { if (e.key === 'Enter') sign(); });
+  $('btn-again').addEventListener('click', () => { UI.hide('ending'); cleanupCamp(); toSign(); });
+  function cleanupCamp() {
+    if (WORLD.campGroups) { WORLD.campGroups.forEach(g => g.glow && g.glow.destroy()); WORLD.campGroups = null; }
+    WORLD.resetCast(); WORLD.setTime(0.93); WORLD.setSpeed(0.25);
+  }
+
+  // settings
+  const reduce = (() => { const v = store.get('calm', null); return v === null ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : v; })();
+  function setCalm(v) { WORLD.calm = v; document.body.classList.toggle('calm', v); $('btn-motion').setAttribute('aria-pressed', v); store.set('calm', v); }
+  setCalm(reduce);
+  $('btn-motion').addEventListener('click', () => setCalm(!WORLD.calm));
+  $('btn-mute').setAttribute('aria-pressed', SFX.isMuted());
+  $('btn-mute').addEventListener('click', () => { SFX.init(); const m = !SFX.isMuted(); SFX.setMuted(m); $('btn-mute').setAttribute('aria-pressed', m); });
+  const unlock = () => { SFX.init(); };
+  document.addEventListener('pointerdown', unlock, { once: false }); document.addEventListener('keydown', unlock);
+
+  // boot
+  WORLD.boot();
+  WORLD.ready.then(() => {
+    WORLD.setTime(0.93); WORLD.setSpeed(0.25);
+    WORLD.onUpdate = () => UI.updateBubbles();
+    updateFound();
+    UI.show('hud'); $('meters').classList.add('hidden');
+    document.body.dataset.ready = '1';
+  });
+  window.GAME = { get state() { return st; }, found, taken };
+})();
