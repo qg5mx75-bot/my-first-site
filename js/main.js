@@ -30,8 +30,13 @@
 
   // ---------- shorthand ----------
   const N = t => UI.say(t);
-  const G = t => UI.say(t, { kind: 'say', who: 'guide', person: guide() });
-  const Q = (who, t, person) => UI.say(t, { kind: 'say', who, person });
+  const gesture = async (person, run) => {
+    const canTalk = person && !person.act && ['stand', 'sit'].includes(person.pose);
+    if (canTalk) WORLD.act(person, 'talk');
+    try { return await run(); } finally { if (canTalk && person.act === 'talk') WORLD.act(person, null); }
+  };
+  const G = t => gesture(guide(), () => UI.say(t, { kind: 'say', who: 'guide', person: guide() }));
+  const Q = (who, t, person) => gesture(person, () => UI.say(t, { kind: 'say', who, person }));
   const check = async (stat, dc, label) => (await UI.roll({ stat, value: st[stat], dc, label })).ok;
   const TH = t => UI.say(t, { kind: 'think' });
   const T = (t, ms) => UI.thought(t, ms);
@@ -39,7 +44,7 @@
   const P = i => WORLD.person(i);
   const me = () => WORLD.player();
   const guide = () => WORLD.guide();
-  const bub = (p, t, ms, who) => UI.bubble(p, t, ms || 2800, null, who);
+  const bub = (p, t, ms, who) => { if (p && !p.act && ['stand', 'sit'].includes(p.pose)) WORLD.act(p, 'talk', (ms || 2800) / 1000 * 0.8); return UI.bubble(p, t, ms || 2800, null, who); };
   const decide = async (dec, prompt, opts) => {
     const i = await UI.choose(prompt, opts);
     record(dec, opts[i].id, opts[i].short || opts[i].t);
@@ -103,7 +108,7 @@
     if (r.caught) { adjust({ dignity: -Math.min(2, r.caught) }); T('The guide’s third eye had found you.'); }
     else { if (r.held >= 3) adjust({ will: 1 }); T('You held your tongue.'); }
     const whisperer = P(14), other = P(13);
-    bub(whisperer, 'Psst… have you got a match?', 3200, 'man');
+    bub(whisperer, 'Psst… have you got a match?', 3200, 'man'); WORLD.act(whisperer, 'whisper', 3);
     T('One small word. Who could hear it in all this wind?');
     const i = await decide('D2', 'He waits for an answer…', [
       { id: 'd2a', t: 'Say nothing', h: 'Keep the rule. Eyes straight ahead.' },
@@ -112,7 +117,7 @@
     if (i === 0) {
       adjust({ obedience: 1, dignity: -1 });
       await N('You stare straight ahead. He turns and whispers the same question to the man on his other side.');
-      bub(whisperer, 'Have you got a match?', 2000, 'man'); await wait(900); bub(other, 'No, sorry…', 1600, 'neighbour'); await wait(700);
+      WORLD.act(whisperer, null); whisperer.dir = -1; bub(whisperer, 'Have you got a match?', 2000, 'man'); WORLD.act(whisperer, 'whisper', 2); await wait(900); whisperer.dir = 1; bub(other, 'No, sorry…', 1600, 'neighbour'); await wait(700);
       WORLD.setSpeed(0); WORLD.guideTurn(true);
       await N('The guide halted at once and turned on them. It was as if he had seen them with a third eye.');
       await G('To the van.');
@@ -128,8 +133,8 @@
       const unseen = await check('dignity', 11, 'Pass the matchbox unseen');
       await N(unseen ? 'Without a word, you press your matchbox into his hand. Nobody sees.' : 'You press the matchbox into his hand, and for one terrible second the guide’s head turns your way.');
       if (!unseen) adjust({ will: -1 });
-      WORLD.matchFlare(whisperer);
-      await wait(700);
+      WORLD.matchFlare(whisperer); WORLD.act(whisperer, 'smoke', 0, 0.1);
+      await wait(1600);
       WORLD.setSpeed(0); WORLD.guideTurn(true); await WORLD.whistle();
       await G('To the van.');
       await Q('man', 'I only wanted to light a cigarette.', whisperer);
@@ -163,7 +168,7 @@
     if (wl) adjust({ will: -wl }); else if (r.misses <= 2 && r.hits > 0) adjust({ obedience: 1 });
     T(wl ? 'Your legs burn.' : 'You copy him step for step, like a machine.');
     const youth = P(9);
-    await WORLD.stumble(youth); bub(youth, 'Ah! My ankle!', 1600, 'runner'); WORLD.setSpeed(1.6);
+    await WORLD.stumble(youth); WORLD.act(youth, 'hurt'); UI.bubble(youth, 'Ah! My ankle!', 1600, null, 'runner'); WORLD.setSpeed(1.6);
     await wait(900);
     await G('To the van!');
     const i = await decide('D3', 'The guide runs on. What do you do?', [
@@ -204,13 +209,14 @@
     WORLD.setSpeed(0);
     await G('We will sit here to rest and have lunch.');
     sitAll(true);
+    WORLD.activePeople().forEach(p => { if (!p.player && Math.random() < 0.7) WORLD.act(p, 'eat', 0, Math.random() * 1.7); });
     const smoker = P(4), laugher = P(5);
     const events = (async () => {
-      await wait(2500); bub(smoker, 'May I smoke a cigarette here?', 2400, 'neighbour');
+      await wait(2500); WORLD.act(smoker, null); bub(smoker, 'May I smoke a cigarette here?', 2400, 'man'); setTimeout(() => WORLD.act(smoker, 'smoke'), 900);
       await wait(1800); bub(guide(), 'Go to the van!', 2200, 'guide');
-      await wait(1600); SFX.laugh(); bub(laugher, 'Ha! Ha!', 1500, 'man');
+      await wait(1600); SFX.laugh(); WORLD.act(laugher, 'laugh', 2.2); UI.bubble(laugher, 'Ha! Ha!', 1500, null, 'laugher');
       await wait(1500); bub(guide(), 'And you too, at once.', 2400, 'guide');
-      await wait(1500); smoker.pose = 'stand'; laugher.pose = 'stand';
+      await wait(1500); smoker.pose = 'stand'; laugher.pose = 'stand'; WORLD.act(laugher, null);
       await WORLD.sendToVan([smoker, laugher]);
     })();
     const r = await MG.lunch([
@@ -225,6 +231,7 @@
     const straight = await check('obedience', 8, 'Keep a straight face');
     if (straight) T('Your face shows nothing.');
     else { adjust({ dignity: -1 }); T('A smile escapes you. His eyes rest on you, cold.'); }
+    WORLD.activePeople().forEach(p => { if (p.act === 'eat') WORLD.act(p, null); });
     await WORLD.whistle(); sitAll(false); WORLD.setSpeed(1);
     const i = await decide('D4', 'Was this man an idealist or a sadist?', [
       { id: 'd4a', t: '“Rules are rules. He is only doing his duty.”', short: 'Rules are rules' },
@@ -243,7 +250,7 @@
     await N('As the sun went down the air cooled. But the guide increased his pace, and trouble loomed in the air.');
     const a = P(1), b = P(2);
     a.mode = b.mode = 'free'; a.forceWalk = b.forceWalk = 0; a.pose = b.pose = 'stand';
-    bub(a, 'I can’t… I can’t go on.', 2600, 'weary');
+    WORLD.act(a, 'weary'); WORLD.act(b, 'weary'); UI.bubble(a, 'I can’t… I can’t go on.', 2600, null, 'weary');
     await N('Two young men suffered a disintegration of the will. They gave up the race of their own accord.');
     T('Is this man immune to the tiredness we feel? Why does he seem as if he belongs to a superhuman race?', 7000);
     const i = await decide('D5', 'They turn toward the van. And you?', [
@@ -277,6 +284,9 @@
     sitAll(true);
     const youth = P(10); const g = guide();
     youth.mode = 'free'; youth.pose = 'sit';
+    WORLD.activePeople().forEach(p => { if (!p.player && p !== youth && Math.random() < 0.5) WORLD.act(p, 'eat', 0, Math.random() * 1.7); });
+    WORLD.act(youth, 'drink', 2.5); await wait(2600);
+    WORLD.activePeople().forEach(p => { if (p.act === 'eat') WORLD.act(p, null); });
     g.mode = 'free'; g.dir = -1; g.forceWalk = 1;
     await WORLD.tween({ targets: g, x: youth.x + WORLD.M.charH * 0.55, duration: 1600 }); g.forceWalk = 0;
     await G('You’ve got a hip flask and you’ve had two sips from it. Go to the van!');

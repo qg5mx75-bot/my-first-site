@@ -131,6 +131,9 @@ window.WORLD = (function () {
     });
     canvasTex('beard', 40, 30, c => { c.fillStyle = '#2a1a12'; c.beginPath(); c.moveTo(4, 2); c.quadraticCurveTo(6, 26, 22, 28); c.quadraticCurveTo(38, 24, 40, 6); c.quadraticCurveTo(28, 14, 20, 12); c.quadraticCurveTo(10, 12, 4, 2); c.fill(); });
     canvasTex('mustache', 22, 10, c => { c.fillStyle = '#2a1a12'; c.beginPath(); c.moveTo(1, 6); c.quadraticCurveTo(11, -2, 21, 6); c.quadraticCurveTo(11, 4, 1, 6); c.fill(); });
+    canvasTex('cig', 22, 6, c => { c.fillStyle = '#f4efe6'; c.fillRect(0, 1, 16, 4); c.fillStyle = '#d9a35a'; c.fillRect(0, 1, 5, 4); c.fillStyle = '#ff6a1a'; c.fillRect(16, 1, 4, 4); c.fillStyle = '#ffd27a'; c.fillRect(18, 2, 2, 2); });
+    canvasTex('flask', 16, 24, c => { rr(c, 1, 5, 14, 18, 4); c.fillStyle = '#b9c2cc'; c.fill(); c.fillStyle = '#e8eef4'; c.fillRect(3, 7, 3, 13); c.fillStyle = '#5a6470'; c.fillRect(5, 0, 6, 6); });
+    canvasTex('bread', 22, 14, c => { c.fillStyle = '#d49a52'; c.beginPath(); c.ellipse(11, 8, 10, 6, 0, 0, 7); c.fill(); c.strokeStyle = '#a86a2a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(5, 6); c.lineTo(8, 9); c.moveTo(11, 5); c.lineTo(14, 8); c.stroke(); });
     canvasTex('whistle', 20, 26, c => {
       const g = c.createLinearGradient(0, 0, 20, 20); g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#b8c0cc'); g.addColorStop(1, '#6d7684'); c.fillStyle = g;
       c.beginPath(); c.arc(9, 16, 8, 0, 7); c.fill(); c.fillRect(9, 8, 10, 7); c.strokeStyle = '#ccd3dc'; c.beginPath(); c.moveTo(9, 8); c.lineTo(4, 0); c.stroke();
@@ -234,6 +237,10 @@ window.WORLD = (function () {
       frequency: 90, quantity: 1, tint: 0xe8d6b0, emitting: false
     }).setDepth(7);
     O.ring = S.add.graphics().setDepth(33);
+    O.smoke = S.add.particles(0, 0, 'soft', {
+      lifespan: 2200, speedX: { min: -14, max: 10 }, speedY: { min: -38, max: -18 }, scale: { start: 0.08, end: 0.55 }, alpha: { start: 0.42, end: 0 },
+      tint: 0xd8d8de, emitting: false, rotate: { min: 0, max: 360 }
+    }).setDepth(36);
     buildPeople(); buildVan();
     S.scale.on('resize', layout);
     layout();
@@ -280,6 +287,7 @@ window.WORLD = (function () {
     const armF = S.add.image(8, -142, G ? 'armG' : 'arm').setOrigin(0.5, 0.06);
     const parts = [legB, armB, torso, head, ...hair, cap, legF, armF];
     body.add(parts);
+    const prop = S.add.image(0, 0, 'cig').setScale(1.5).setVisible(false); body.add(prop);
     let whistle = null, glint = null;
     if (opts.guide) {
       whistle = S.add.image(12, -128, 'whistle').setScale(0.9); glint = S.add.image(16, -126, 'sparkle').setScale(0.6).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
@@ -290,7 +298,7 @@ window.WORLD = (function () {
     c.add(halo);
     if (opts.player) { ring = S.add.image(0, -2, 'glow').setScale(1.3, 0.28).setTint(0xffd98a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.8); c.add(ring); }
     c.add([sh, body]);
-    const p = { id, c, body, parts, sh, halo, legB, legF, armB, armF, head, cap, whistle, glint, ring, player: !!opts.player, guide: !!opts.guide,
+    const p = { id, c, body, parts, prop, sh, halo, legB, legF, armB, armF, head, cap, whistle, glint, ring, player: !!opts.player, guide: !!opts.guide,
       slot: opts.slot, row: opts.row || 0, active: true, mode: 'slot', x: 0, y: 0, phase: Math.random() * 7, walk: 0, dir: 1, scaleK: opts.guide ? 1.42 : (opts.player ? 1 : 0.93 + Math.random() * 0.13),
       jit: Math.random() * 7, pose: 'stand', dark: (opts.row === 0 ? 0.86 : opts.row === 1 ? 0.93 : 1) };
     if (opts.player) { legB.setTint(0xffffff); }
@@ -327,6 +335,76 @@ window.WORLD = (function () {
   W$.guideHome = () => ({ x: M.groupX + W$.formationShift + M.spacing * 3.2 + M.charH * 0.55, y: rowY(1) + M.charH * 0.02 });
   W$.vanHome = () => ({ x: M.groupX + W$.formationShift - M.spacing * 3.4 - M.vanW * 0.55, y: rowY(0) - M.charH * 0.05 });
   W$.M = M;
+
+  // ---------- actions: props + gestures layered over the base pose ----------
+  const HAND_L = 51; // arm pivot to hand centre, in texture px
+  const handAt = (p, arm) => { const r = arm.rotation; return { x: arm.x - Math.sin(r) * HAND_L, y: arm.y + Math.cos(r) * HAND_L }; };
+  const ease = (a, b, t) => a + (b - a) * (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t));
+  const PROPS = { smoke: 'cig', drink: 'flask', eat: 'bread' };
+  // world position of a point inside a person's body container
+  const toWorld = (p, lx, ly) => { const sc = p.c.scaleY; return { x: p.c.x + lx * sc * p.dir, y: p.c.y + (ly + p.body.y) * sc }; };
+  W$.act = (p, name, dur, phase) => {
+    if (!p) return; if (p.act === 'look' && name !== 'look' && p.lookDir) { p.dir = p.lookDir; p.lookDir = 0; }
+    p.act = name || null; p.actT = phase || 0; p.actUntil = dur || 0; p.puff = 0;
+    if (name === 'look') { p.lookDir = p.dir; p.dir = -p.dir; }
+  };
+  function animateAct(p, dt, time) {
+    // idle fidgets keep a standing crowd alive
+    if (!p.act && !p.guide && !p.player && p.mode === 'slot' && p.pose === 'stand' && Math.random() < dt * 0.035) {
+      const hot = (W$.sunInfo ? W$.sunInfo.elev : 0.5) > 0.55;
+      const pickA = Math.random(); const name = pickA < 0.4 ? (hot ? 'wipe' : 'cap') : pickA < 0.7 ? 'cap' : (p.walk < 0.1 ? 'look' : 'wipe');
+      W$.act(p, name, name === 'look' ? 1.3 : 1.1);
+    }
+    const a = p.act; const pr = p.prop;
+    if (!a) { if (pr.visible) pr.setVisible(false); return; }
+    p.actT += dt; const T = p.actT;
+    if (p.actUntil && T > p.actUntil) { W$.act(p, null); pr.setVisible(false); return; }
+    const sit = p.pose === 'sit';
+    const MOUTH = -2.25;
+    let showProp = !!PROPS[a];
+    if (a === 'smoke' || a === 'drink' || a === 'eat') {
+      const cyc = a === 'smoke' ? 3.4 : a === 'drink' ? 2.6 : 1.7; const u = (T % cyc) / cyc;
+      const up = a === 'smoke' ? [0.0, 0.18, 0.45, 0.6] : [0.0, 0.2, 0.5, 0.68];
+      const rest = sit ? -0.6 : -0.35;
+      let r = rest;
+      if (u < up[1]) r = ease(rest, MOUTH, u / up[1]); else if (u < up[2]) r = MOUTH + Math.sin(time * 3) * 0.03; else if (u < up[3]) r = ease(MOUTH, rest, (u - up[2]) / (up[3] - up[2]));
+      p.armF.rotation = r;
+      const atMouth = u >= up[1] * 0.8 && u < up[2];
+      if (a === 'drink') p.body.rotation = atMouth ? -0.14 : 0;
+      if (pr.texture.key !== PROPS[a]) pr.setTexture(PROPS[a]);
+      const h = handAt(p, p.armF); pr.setPosition(h.x + 4, h.y - 2);
+      pr.setRotation(a === 'smoke' ? r + 1.6 : a === 'drink' ? (atMouth ? r + 1.2 : 0) : 0);
+      if (a === 'smoke' && !W$.calm) {
+        p.puff -= dt;
+        if (p.puff <= 0) { p.puff = atMouth ? 0.08 : 0.22; const tip = toWorld(p, h.x + 4 + Math.cos(pr.rotation) * 10, h.y - 2 + Math.sin(pr.rotation) * 10); O.smoke.emitParticleAt(tip.x, tip.y, 1); }
+        if (u > 0.62 && u < 0.66) { const m = toWorld(p, 24, -160); O.smoke.emitParticleAt(m.x, m.y, 2); }
+      }
+    } else if (a === 'talk') {
+      p.armF.rotation = -0.85 + Math.sin(time * 5.2 + p.jit) * 0.55; p.armB.rotation = -0.2 + Math.sin(time * 3.1 + p.jit) * 0.25;
+      p.body.rotation = Math.sin(time * 2.4 + p.jit) * 0.03;
+    } else if (a === 'whisper') {
+      p.body.rotation = 0.13; p.armF.rotation = -2.0 + Math.sin(time * 6) * 0.05; p.armB.rotation = 0.1;
+    } else if (a === 'laugh') {
+      p.armF.rotation = -0.55; p.armB.rotation = -0.4; p.body.rotation = -0.1 + Math.sin(time * 24) * 0.04; p.body.y += Math.abs(Math.sin(time * 18)) * -4;
+    } else if (a === 'protest') {
+      p.armF.rotation = -1.25 + Math.sin(time * 7 + p.jit) * 0.3; p.armB.rotation = -1.05 + Math.sin(time * 6 + p.jit) * 0.3;
+    } else if (a === 'hurt') {
+      p.armF.rotation = -0.05; p.armB.rotation = 0.15; p.body.rotation = 0.1 + Math.sin(time * 3.2) * 0.07;
+    } else if (a === 'limp') {
+      p.body.rotation = Math.sin(p.phase) * 0.12; p.armB.rotation = 0.4;
+    } else if (a === 'weary') {
+      p.body.rotation = 0.32; p.body.y += 9 + Math.sin(time * 8 + p.jit) * 2; p.armF.rotation = 0.25; p.armB.rotation = 0.35;
+    } else if (a === 'blow') {
+      p.armF.rotation = -2.05; p.body.rotation = -0.05;
+    } else if (a === 'wipe') {
+      p.armF.rotation = -2.75 + Math.sin(T * 9) * 0.22;
+    } else if (a === 'cap') {
+      p.armF.rotation = -2.95; p.body.rotation = Math.sin(T * 6) * 0.02;
+    } else if (a === 'look') {
+      p.body.rotation = -0.04;
+    }
+    pr.setVisible(showProp);
+  }
 
   function updatePeople(dt, time) {
     const pos = slotPositions(); const amb = palNow.amb; const lampOn = O.lamp.visible && O.lampGlow.visible;
@@ -367,6 +445,7 @@ window.WORLD = (function () {
         p.armF.rotation = -0.6 + Math.sin(time * 4 + p.jit) * 0.5; p.armB.rotation = 0.2; p.legF.rotation = 0.05; p.legB.rotation = -0.05;
         p.body.y = Math.sin(time * 3 + p.jit) * 1.5;
       }
+      animateAct(p, dt, time);
       const rs = p.mode === 'world' ? (p.ws || 1) : (p.guide ? 1.02 : rowScale(p.row));
       const scl = M.k * p.scaleK * rs * (p.depthScale || 1);
       p.c.setScale(scl * p.dir, scl);
@@ -521,7 +600,8 @@ window.WORLD = (function () {
     O.people.forEach(p => { p.c.setVisible(on && p.active); if (on && p.mode === 'slot' && p.x === 0) { const pos = slotPositions().get(p); if (pos) { p.x = pos.x; p.y = pos.y; } } });
   };
   W$.resetCast = () => {
-    O.people.forEach(p => { p.active = true; p.mode = 'slot'; p.pose = 'stand'; p.dir = 1; p.forceWalk = null; p.x = 0; p.c.setAlpha(1); p.depthScale = 1; p.zBoost = 0; p.c.setVisible(false); p.body.setRotation(0); });
+    O.people.forEach(p => { p.active = true; p.mode = 'slot'; p.pose = 'stand'; p.dir = 1; p.forceWalk = null; p.x = 0; p.c.setAlpha(1); p.depthScale = 1; p.zBoost = 0; p.c.setVisible(false); p.body.setRotation(0); p.act = null; p.lookDir = 0; p.prop.setVisible(false); });
+    O.guide.act = null; O.guide.prop.setVisible(false);
     O.guide.mode = 'guide'; O.guide.pose = 'stand'; O.guide.dir = 1; O.guide.c.setVisible(false); O.guide.c.setAlpha(1); O.guide.forceWalk = null;
     O.van.setVisible(false); O.vanState.mode = 'home'; O.vanState.speed = 0; O.vanState.lightsOn = false; O.van.setAlpha(1); O.van.setScale(M.vanW / 320);
     W$.speaker = null; S.cameras.main.setZoom(1).centerOn(M.W / 2, M.H / 2); document.body.classList.remove('cine');
@@ -543,7 +623,7 @@ window.WORLD = (function () {
   };
   W$.guideTurn = (back) => { O.guide.dir = back ? -1 : 1; };
   W$.whistle = async (long) => {
-    const g = O.guide; SFX.whistle(long); g.glintBoost = 1;
+    const g = O.guide; SFX.whistle(long); g.glintBoost = 1; if (!g.act) W$.act(g, 'blow', long ? 1.1 : 0.7);
     const p = W$.screenPos(g); const r = { r: 4, a: 0.9 };
     const draw = () => { O.ring.clear(); O.ring.lineStyle(3, 0xffffff, r.a); O.ring.strokeCircle(g.c.x + 6 * M.k * 1.36, p.y + M.charH * 0.55, r.r); };
     if (!W$.calm) S.cameras.main.shake(D(260), 0.006);
@@ -554,6 +634,7 @@ window.WORLD = (function () {
     opts = opts || {}; const h = W$.vanHome(); const door = O.van.x + M.vanW * 0.12;
     const jobs = people.map((p, i) => (async () => {
       p.mode = 'free'; p.dir = -1; p.forceWalk = opts.limp ? 0.55 : 0.8; p.pose = 'stand';
+      if (opts.limp) W$.act(p, 'limp'); else if (!p.player && !['smoke', 'weary'].includes(p.act)) W$.act(p, 'protest', 1.6);
       await W$.wait(i * 250);
       const ty = h.y + M.charH * 0.04 + i * 2;
       await W$.tween({ targets: p, x: door - i * M.charH * 0.12, y: ty, duration: opts.dur || 2600 + Math.abs(p.x - door) * 3, ease: 'Sine.easeInOut' });

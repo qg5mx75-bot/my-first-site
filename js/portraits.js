@@ -5,6 +5,7 @@ window.CHARS = (function () {
     you: { name: 'You', role: 'Participant · the narrator', color: '#ffd98a', look: { skin: '#c68e63', jumper: '#8f949e', brow: 'soft', mouth: 'neutral' } },
     man: { name: 'The Smoker', role: 'Participant', color: '#f0a27a', look: { skin: '#a8714b', jumper: '#8a8f99', brow: 'worried', mouth: 'open', mustache: true } },
     neighbour: { name: 'His Neighbour', role: 'Participant', color: '#9fc6e8', look: { skin: '#e0b088', jumper: '#90959f', brow: 'worried', mouth: 'neutral' } },
+    laugher: { name: 'The Laugher', role: 'Participant', color: '#f6d36b', look: { skin: '#c68e63', jumper: '#8a8f99', brow: 'soft', mouth: 'open', beard: true } },
     runner: { name: 'The Young Runner', role: 'Participant', color: '#a8e0a0', look: { skin: '#d79f74', jumper: '#8f949e', brow: 'pained', mouth: 'open' } },
     youth: { name: 'The Defiant Youth', role: 'Participant', color: '#ff8a7a', look: { skin: '#8a5a3c', jumper: '#8c919b', brow: 'angry', mouth: 'grit', stubble: true } },
     crowd: { name: 'The Participants', role: 'All together', color: '#e9b44c', crowd: true },

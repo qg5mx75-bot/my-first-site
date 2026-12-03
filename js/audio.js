@@ -121,7 +121,7 @@ window.SFX = (function () {
   const match = () => { if (!ctx) return; const t = now(); const s = noise(); const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2500; const g = ctx.createGain(); env(g, t, 0.005, 0.3, 0.35); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + 0.5); };
   const laugh = () => { for (let i = 0; i < 4; i++) tone(240 - i * 12, 0.09, 'sawtooth', 0.035, i * 0.13); };
 
-  const VOICE = { guide: 95, you: 150, man: 130, neighbour: 165, runner: 190, youth: 175, crowd: 120, weary: 115 };
+  const VOICE = { guide: 95, you: 150, man: 130, neighbour: 165, runner: 190, laugher: 140, youth: 175, crowd: 120, weary: 115 };
   let lastVoice = 0;
   function voice(who) {
     if (!ctx || muted) return; const t = now(); if (t - lastVoice < 0.07) return; lastVoice = t;

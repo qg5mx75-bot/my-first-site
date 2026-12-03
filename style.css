@@ -403,3 +403,4 @@ body.calm #you-mark svg,body.calm #you-mark .nm{animation:none}
 body.calm .ev{animation:thoughtCalm 1.9s forwards!important}
 body.calm .sfloat{animation:thoughtCalm 1.6s forwards!important}
 #btn-voice .x{display:none}#btn-voice.off .x{display:inline}#btn-voice.off .wave{display:none}#btn-voice .wave{stroke-width:3;stroke-linecap:round}
+#events{top:calc(64px + var(--safe-t,0px))}@media (max-width:640px){#events{top:calc(100px + var(--safe-t,0px))}}

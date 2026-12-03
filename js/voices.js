@@ -7,16 +7,24 @@ window.VOICES = (function () {
   try { enabled = localStorage.getItem('starlit.voices') !== '0'; } catch (e) {}
 
   // pitch 0–2, rate 0.1–10. slot picks a different English voice per character where the device has several.
+  // Pitch stays near 1: big pitch shifts are what make synthetic voices sound robotic.
+  // Characters differ mainly by voice (male/female, accent) and pace.
   const PROFILE = {
-    guide:     { pitch: 0.55, rate: 0.88, slot: 0, prefer: /daniel|google uk english male|alex|fred|aaron|arthur|male|david|george|ryan/i },
+    guide:     { pitch: 0.9,  rate: 0.9,  slot: 0, male: true, accent: /en-gb/i },
     you:       { pitch: 1.0,  rate: 1.0,  slot: 1 },
-    man:       { pitch: 0.8,  rate: 1.08, slot: 2 },
-    neighbour: { pitch: 1.15, rate: 1.05, slot: 3 },
-    runner:    { pitch: 1.3,  rate: 1.15, slot: 4 },
-    youth:     { pitch: 1.1,  rate: 1.2,  slot: 5 },
-    crowd:     { pitch: 0.9,  rate: 1.22, slot: 6 },
-    weary:     { pitch: 0.75, rate: 0.78, slot: 7 }
+    man:       { pitch: 0.95, rate: 1.05, slot: 2, male: true, accent: /en-us/i },
+    neighbour: { pitch: 1.03, rate: 1.0,  slot: 3, male: true },
+    laugher:   { pitch: 1.0,  rate: 1.1,  slot: 8, male: true },
+    runner:    { pitch: 1.08, rate: 1.12, slot: 4, male: true },
+    youth:     { pitch: 1.05, rate: 1.12, slot: 5, male: true, accent: /en-us/i },
+    crowd:     { pitch: 0.97, rate: 1.15, slot: 6, male: true },
+    weary:     { pitch: 0.92, rate: 0.85, slot: 7, male: true }
   };
+  const MALE = /daniel|george|arthur|oliver|ryan|guy|davis|tony|jason|andrew|brian|christopher|eric|roger|steffan|thomas|aaron|alex|fred|tom|rishi|male|lee|gordon|reed|ralph|eddy|grandpa|david|mark|james|william|liam/i;
+  const FEMALE = /female|samantha|karen|moira|tessa|serena|kate|susan|zira|hazel|libby|sonia|jenny|aria|emma|michelle|ava|allison|victoria|fiona|veena|nicky|joanna|salli|kimberly|ivy|kendra|amy|olivia|sara|martha|catherine/i;
+  // higher = more natural sounding
+  const quality = v => (/natural|neural|online/i.test(v.name) ? 40 : 0) + (/premium|enhanced|siri/i.test(v.name) ? 30 : 0) +
+    (/google/i.test(v.name) ? 18 : 0) + (/microsoft/i.test(v.name) && !/online/i.test(v.name) ? -10 : 0) + (/espeak|robot|zarvox|trinoids|whisper|bad news|bells|boing|bubbles|cellos|jester|organ|superstar|wobble|albert|bahh|junior|good news|pipe/i.test(v.name) ? -100 : 0);
   let voices = [];
   const load = () => {
     if (!ok) return;
@@ -28,8 +36,13 @@ window.VOICES = (function () {
 
   const pick = who => {
     const p = PROFILE[who] || PROFILE.you; if (!voices.length) return null;
-    if (p.prefer) { const v = voices.find(x => p.prefer.test(x.name)); if (v) return v; }
-    return voices[p.slot % voices.length];
+    const usable = voices.filter(v => quality(v) > -50);
+    const pool = usable.length ? usable : voices;
+    const score = v => quality(v) + (p.male && MALE.test(v.name) ? 25 : 0) + (p.male && FEMALE.test(v.name) ? -40 : 0) + (p.accent && p.accent.test(v.lang) ? 8 : 0);
+    const ranked = pool.slice().sort((a, b) => score(b) - score(a));
+    // spread characters across the best few voices so they don't all sound alike
+    const top = ranked.filter(v => score(v) >= score(ranked[0]) - 30);
+    return (top.length ? top : ranked)[p.slot % (top.length || ranked.length)];
   };
   const blocked = () => !ok || !enabled || (window.SFX && SFX.isMuted()) || (window.UI && UI.auto);
   const clean = t => String(t).replace(/[“”"]/g, '').replace(/…/g, '...').trim();
