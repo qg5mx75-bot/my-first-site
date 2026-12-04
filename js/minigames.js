@@ -397,7 +397,8 @@ window.MG = (function () {
           const d = Math.abs(g.wx - me.wx); if (d < bd) { bd = d; near = g; }
           const sx = WORLD.worldToScreenX(g.wx);
           g.glow.setPosition(sx, M.groundY - M.charH * 0.3).setScale(M.charH * 2.4 / 128, M.charH * 1.4 / 128);
-          g.tag.style.left = sx + 'px'; g.tag.style.top = (M.groundY + M.charH * 0.32) + 'px';
+          const gp = WORLD.groundPoint(g.wx, M.groundY + M.charH * 0.32);
+          g.tag.style.left = gp.x + 'px'; g.tag.style.top = gp.y + 'px'; g.tag.style.visibility = gp.off ? 'hidden' : '';
           g.next -= dt;
           if (g.next <= 0 && g.members.length && (g === near || Math.random() < 0.35)) {
             const sp = g.members[g.li % g.members.length]; UI.bubble(sp, g.lines[g.li % g.lines.length], 3000, 'glow'); if (window.VOICES && g === near) VOICES.speak(g.lines[g.li % g.lines.length], 'crowd', { soft: true, ifFree: true }); g.li++; g.next = 3.4 + Math.random() * 1.5;

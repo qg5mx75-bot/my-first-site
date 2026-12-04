@@ -43,6 +43,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold2);outline-
 .icon-btn svg{width:21px;height:21px;fill:none;stroke:var(--gold2);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #btn-mute .x{display:none}#btn-mute[aria-pressed=true] .x{display:inline}#btn-mute[aria-pressed=true] .wave{display:none}
 #btn-motion[aria-pressed=true]{background:rgba(214,165,74,.3)}
+#btn-view[aria-pressed=false] .eye{opacity:.55}
 
 /* HUD */
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(10px + var(--safe-t)) 12px 0;display:flex;gap:10px;align-items:flex-start;

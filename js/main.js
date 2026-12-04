@@ -514,6 +514,11 @@
   $('btn-mute').setAttribute('aria-pressed', SFX.isMuted());
   $('btn-mute').addEventListener('click', () => { SFX.init(); const m = !SFX.isMuted(); SFX.setMuted(m); if (m) VOICES.stop(); $('btn-mute').setAttribute('aria-pressed', m); });
   const unlock = () => { SFX.init(); VOICES.prime(); };
+  // camera: first person (default) or the side view
+  const setView = v => { WORLD.setView(v); $('btn-view').setAttribute('aria-pressed', v); $('btn-view').title = v ? 'Camera: first person (C to switch)' : 'Camera: side view (C to switch)'; };
+  setView(WORLD.fp);
+  $('btn-view').addEventListener('click', () => setView(!WORLD.fp));
+  document.addEventListener('keydown', e => { if ((e.key === 'c' || e.key === 'C') && !e.target.closest('input')) setView(!WORLD.fp); });
   const setVoice = v => { VOICES.setEnabled(v); $('btn-voice').setAttribute('aria-pressed', v); $('btn-voice').classList.toggle('off', !v); };
   if (!VOICES.ok) $('btn-voice').hidden = true; else setVoice(VOICES.isEnabled());
   $('btn-voice').addEventListener('click', () => setVoice(!VOICES.isEnabled()));

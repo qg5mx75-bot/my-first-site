@@ -148,7 +148,17 @@ window.UI = (function () {
     const p = WORLD.screenPos(b.person); const hw = b.d.offsetWidth / 2 + 6;
     b.d.style.left = Math.max(hw, Math.min(window.innerWidth - hw, p.x)) + 'px'; b.d.style.top = Math.max(b.d.offsetHeight + 60, p.y - 6) + 'px';
   }
-  U.updateBubbles = () => { bubs.forEach(positionBubble); placeMarker(); };
+  U.updateBubbles = () => { bubs.forEach(positionBubble); spreadBubbles(); placeMarker(); };
+  // nudge overlapping bubbles apart (people stand close together in the first-person view)
+  function spreadBubbles() {
+    if (bubs.size < 2) return;
+    const list = [...bubs].map(b => ({ b, l: parseFloat(b.d.style.left) || 0, t: parseFloat(b.d.style.top) || 0, w: b.d.offsetWidth, h: b.d.offsetHeight }));
+    list.sort((a, c) => c.t - a.t);
+    for (let i = 1; i < list.length; i++) for (let j = 0; j < i; j++) {
+      const a = list[i], c = list[j];
+      if (Math.abs(a.l - c.l) < (a.w + c.w) / 2 + 4 && Math.abs(a.t - c.t) < (a.h + c.h) / 2 + 4 && a.t <= c.t) { a.t = c.t - c.h - 6; a.b.d.style.top = a.t + 'px'; }
+    }
+  }
   U.clearBubbles = () => { bubs.forEach(b => b.kill()); };
 
   // ---------- event animations ----------
@@ -187,7 +197,7 @@ window.UI = (function () {
   function placeMarker() {
     const m = $('you-mark'); if (!m || !window.WORLD || !WORLD.player) return;
     const p = WORLD.player();
-    const show = document.body.classList.contains('playing') && p && p.c && p.c.visible && p.active !== false && $('mg').classList.contains('hidden');
+    const show = document.body.classList.contains('playing') && !WORLD.fp && p && p.c && p.c.visible && p.active !== false && $('mg').classList.contains('hidden');
     m.classList.toggle('on', !!show); if (!show) { lastX = null; return; }
     const sp = WORLD.screenPos(p);
     m.style.transform = `translate(${sp.x}px, ${sp.y - 8}px)`;

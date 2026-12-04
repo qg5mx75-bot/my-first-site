@@ -242,6 +242,7 @@ window.WORLD = (function () {
       tint: 0xd8d8de, emitting: false, rotate: { min: 0, max: 360 }
     }).setDepth(36);
     buildPeople(); buildVan();
+    if (W$.fpCreate) W$.fpCreate();
     S.scale.on('resize', layout);
     layout();
     applyTime(true);
@@ -267,6 +268,7 @@ window.WORLD = (function () {
     O.van.setScale(M.vanW / 320);
     O.lampGlow.setScale(M.charH * 7 / 128); O.lampHalo.setScale(M.charH * 3.2 / 128);
     applyTime(true);
+    if (W$.fpLayout) W$.fpLayout();
   }
 
   // ---------- people ----------
@@ -579,16 +581,18 @@ window.WORLD = (function () {
     // guide glint
     if (O.guide.glint && O.guide.c.visible) O.guide.glint.setAlpha(Math.max(0, Math.sin(ts * 1.3)) ** 12 * (0.6 + W$.daylight * 0.4) + (O.guide.glintBoost || 0));
     updatePeople(dt, ts); updateVan(dt);
+    if (W$.fpUpdate) W$.fpUpdate(dt, ts);
     if (W$.onUpdate) W$.onUpdate(dt, ts);
   }
 
   // ---------- public helpers ----------
   W$.setSpeed = v => { speedTarget = v; };
   W$.toScreen = (x, y) => { const cam = S.cameras.main; return { x: (x - cam.midPoint.x) * cam.zoom + M.W / 2, y: (y - cam.midPoint.y) * cam.zoom + M.H / 2 }; };
-  W$.screenPos = p => W$.toScreen(p.c.x, p.c.y - M.charH * p.scaleK * (p.mode === 'world' ? (p.ws || 1) : rowScale(p.row)) * 1.05 * (p.depthScale || 1));
+  W$.screenPos = p => (W$.fp && W$.fpScreenPos) ? W$.fpScreenPos(p) : W$.toScreen(p.c.x, p.c.y - M.charH * p.scaleK * (p.mode === 'world' ? (p.ws || 1) : rowScale(p.row)) * 1.05 * (p.depthScale || 1));
   // cinematic camera: zoom toward whoever is speaking
   W$.focusOn = (p, strong) => {
     const cam = S.cameras.main; W$.speaker = p || null;
+    if (W$.fp) { document.body.classList.toggle('cine', !!p && !W$.calm); if (cam.zoom !== 1) { cam.zoomTo(1, D(300)); cam.pan(M.W / 2, M.H / 2, D(300)); } return; }
     if (W$.calm || W$.mode === 'camp' || W$.noFocus) { document.body.classList.remove('cine'); if (cam.zoom !== 1) { cam.zoomTo(1, D(400)); cam.pan(M.W / 2, M.H / 2, D(400)); } return; }
     document.body.classList.toggle('cine', !!p);
     if (!p) { cam.pan(M.W / 2, M.H / 2, D(700), 'Sine.easeInOut', true); cam.zoomTo(1, D(700), 'Sine.easeInOut', true); return; }
@@ -624,10 +628,10 @@ window.WORLD = (function () {
   W$.guideTurn = (back) => { O.guide.dir = back ? -1 : 1; };
   W$.whistle = async (long) => {
     const g = O.guide; SFX.whistle(long); g.glintBoost = 1; if (!g.act) W$.act(g, 'blow', long ? 1.1 : 0.7);
-    const p = W$.screenPos(g); const r = { r: 4, a: 0.9 };
+    const p = W$.screenPos(g); const r = { r: 4, a: 0.9 }; W$._ring = r;
     const draw = () => { O.ring.clear(); O.ring.lineStyle(3, 0xffffff, r.a); O.ring.strokeCircle(g.c.x + 6 * M.k * 1.36, p.y + M.charH * 0.55, r.r); };
     if (!W$.calm) S.cameras.main.shake(D(260), 0.006);
-    await W$.tween({ targets: r, r: M.charH * 1.6, a: 0, duration: 650, onUpdate: draw }); O.ring.clear(); g.glintBoost = 0;
+    await W$.tween({ targets: r, r: M.charH * 1.6, a: 0, duration: 650, onUpdate: draw }); O.ring.clear(); g.glintBoost = 0; W$._ring = null;
   };
   W$.shake = (ms, k) => { if (!W$.calm) S.cameras.main.shake(D(ms), k); };
   W$.sendToVan = async (people, opts) => {
@@ -692,6 +696,10 @@ window.WORLD = (function () {
     O.people.filter(p => p.active).forEach(p => { p.mode = 'world'; p.wx = p.x - M.W / 2 + W$.camX; p.wy = p.y; p.ws = rowScale(p.row); });
   };
   W$.worldToScreenX = wx => wx - W$.camX + M.W / 2;
+  // a point on the camp ground, on screen (side view or first person)
+  W$.groundPoint = (wx, wy) => (W$.fp && W$.fpGround) ? W$.fpGround(wx, wy) : { x: wx - W$.camX + M.W / 2, y: wy, s: 1 };
+  // internals shared with the first-person view (js/fpview.js)
+  W$._in = { O, M, get S() { return S; }, pal: () => palNow, rr, canvasTex, lerpC, clamp, smooth, rowScale, D };
   W$.layout = layout;
 
   W$.boot = () => {
