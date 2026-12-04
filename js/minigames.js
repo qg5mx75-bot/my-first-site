@@ -186,54 +186,50 @@ window.MG = (function () {
     });
   }
 
-  // ---------------- 3. Lunch at the great rock ----------------
-  // Food pops up on the cloth for a moment. Tap it before it disappears.
-  const FOOD = [
-    ['bread', '<svg viewBox="0 0 40 30"><ellipse cx="20" cy="17" rx="17" ry="10" fill="#d49a52"/><path d="M8 14q4-5 8 0M16 12q4-5 8 0M24 14q4-5 8 0" stroke="#a86a2a" stroke-width="2" fill="none"/></svg>'],
-    ['chips', '<svg viewBox="0 0 40 30"><path d="M6 24l6-14 6 13zM16 24l7-16 6 15zM26 24l5-12 6 12z" fill="#f2cf5a" stroke="#c99b2a"/></svg>'],
-    ['tomato', '<svg viewBox="0 0 40 30"><circle cx="20" cy="17" r="11" fill="#d8402e"/><path d="M15 7l5 4 5-4" stroke="#4a8a3a" stroke-width="2.5" fill="none"/></svg>'],
-    ['meat', '<svg viewBox="0 0 40 30"><ellipse cx="20" cy="16" rx="15" ry="9" fill="#c4626a"/><ellipse cx="20" cy="16" rx="9" ry="5" fill="#e8a0a4"/></svg>'],
-    ['orange', '<svg viewBox="0 0 40 30"><circle cx="20" cy="16" r="11" fill="#f39a1e"/><path d="M20 5q3-3 6-1" stroke="#4a8a3a" stroke-width="2.5" fill="none"/></svg>'],
-    ['water', '<svg viewBox="0 0 40 30"><rect x="14" y="4" width="12" height="24" rx="4" fill="#9fd2ee"/><rect x="16" y="1" width="8" height="5" fill="#3a7bb0"/></svg>']
-  ];
-  function lunch() {
+  // ---------------- 3. Keep your place ----------------
+  // The guide keeps changing his pace. You walk on your own; HOLD run to catch up when he surges,
+  // let go when he slows. Stay inside the line (the green band) as long as you can.
+  function pace() {
     return new Promise(async resolve => {
-      const DUR = 12;
-      const S = shell({ kind: 'lunch', title: 'Lunch at the great rock', goal: 'Tap the food', ctrls: `${TAP} or ${KEY('1')}–${KEY('6')}`,
-        html: `<div class="lg-top"><span class="score" id="lg-n">0</span><span class="lg-lbl">eaten</span></div>
-          <div class="plates">${[0, 1, 2, 3, 4, 5].map(i => `<button class="plate" data-i="${i}" aria-label="Plate ${i + 1}"><span class="k">${i + 1}</span></button>`).join('')}</div>` });
-      const plates = [...S.body.querySelectorAll('.plate')]; const nEl = S.q('#lg-n');
-      let eaten = 0, t = 0, nextPop = 0.3; const live = new Map();
-      const eat = i => {
-        const it = live.get(i); const pl = plates[i];
-        if (!it) { pl.classList.remove('empty'); void pl.offsetWidth; pl.classList.add('empty'); return; }
-        live.delete(i); eaten++; nEl.textContent = eaten; nEl.classList.remove('pop'); void nEl.offsetWidth; nEl.classList.add('pop');
-        it.el.classList.add('eat'); setTimeout(() => it.el.remove(), 380); SFX.good(); S.fx(['Yum!', 'Crunch!', 'Mmm!', 'Gulp!'][eaten % 4], 'good');
-        const me = WORLD.player(); if (me && me.pose === 'sit') { WORLD.act(me, 'eat', 0.9); }
+      const DUR = 14; const C = WORLD.ctl; const ZMIN = -3, ZMAX = 2, SPAN = 9;
+      const S = shell({ kind: 'pace', title: 'Keep your place', goal: 'Stay in the line!', ctrls: `hold ${KEY('Shift')} ${KEY('Space')} or ${TAP} RUN`,
+        html: `<div class="pc-top"><span class="pc-g" id="pc-g">guide: walking</span><span class="score" id="pc-n">0%</span></div>
+          <div class="pc-gauge"><i class="zone"></i><b class="me" id="pc-me"></b><span class="l">behind</span><span class="r">ahead</span></div>
+          <div class="pc-stam"><i id="pc-st"></i></div>
+          <button class="pc-run" id="pc-run" aria-label="Run">RUN</button>` });
+      const meEl = S.q('#pc-me'), nEl = S.q('#pc-n'), gEl = S.q('#pc-g'), stEl = S.q('#pc-st'), runB = S.q('#pc-run');
+      const pos = z => ((Math.max(-SPAN, Math.min(SPAN * 0.6, z)) + SPAN) / (SPAN * 1.6)) * 100;
+      S.q('.zone').style.left = pos(ZMIN) + '%'; S.q('.zone').style.width = (pos(ZMAX) - pos(ZMIN)) + '%';
+      let held = 0; const setRun = on => { C.input.run = on; runB.classList.toggle('active', on); };
+      holdable(runB, () => setRun(true), () => setRun(false));
+      const keys = {
+        down: e => { if (e.key === ' ' || e.key === 'Shift') { setRun(true); return true; } return false; },
+        up: e => { if (e.key === ' ' || e.key === 'Shift') { setRun(false); return true; } return false; }
       };
-      plates.forEach((p, i) => p.addEventListener('pointerdown', e => { e.preventDefault(); eat(i); }));
-      const keys = { down: e => { const n = parseInt(e.key, 10); if (n >= 1 && n <= 6) { eat(n - 1); return true; } return false; } };
-      let stop = () => {};
+      let t = 0, inZone = 0, nextSurge = 1.2, surging = false, wasIn = true, stop = () => {};
       const finish = async (skipped) => {
-        stop(); UI.popKeys(keys);
-        if (!skipped) { const [g, c] = grade(eaten, 8, 4); await S.result(g, `${eaten} bites`, c); }
-        S.close(); resolve({ eaten });
+        stop(); UI.popKeys(keys); setRun(false); C.pace = false; WORLD.setSpeed(1);
+        const score = Math.round(inZone / Math.max(0.01, t) * 100);
+        if (!skipped) { const [g, c] = grade(score, 70, 40); await S.result(g, `${score}% in line`, c); }
+        S.close(); resolve({ score: skipped ? 60 : score });
       };
       S.onSkip(() => finish(true));
-      await S.intro('Tap the food', 'EAT!'); if (S.ended) return;
+      await S.intro('Stay in the line!', 'WALK!'); if (S.ended) return;
+      C.pace = true; C.rel.z = 0; C.rel.L = 0; C.yaw = 0; C.stamina = Math.max(C.stamina, 0.8);
       UI.pushKeys(keys);
       stop = loop(dt => {
-        t += dt / (fast() ? 0.05 : 1); S.prog(t / DUR);
-        if (t > nextPop && t < DUR - 0.6) {
-          nextPop = t + rnd(0.45, 0.75) - Math.min(0.15, t * 0.012);
-          const free = plates.map((_, i) => i).filter(i => !live.has(i));
-          if (free.length) {
-            const i = free[Math.floor(Math.random() * free.length)]; const f = FOOD[Math.floor(Math.random() * FOOD.length)];
-            const el = document.createElement('span'); el.className = 'fd'; el.innerHTML = f[1]; plates[i].appendChild(el);
-            live.set(i, { el, die: t + rnd(1.0, 1.4) });
-          }
+        const step = dt / (fast() ? 0.05 : 1); t += step; S.prog(t / DUR);
+        if (t > nextSurge) {
+          surging = !surging; nextSurge = t + (surging ? rnd(2.2, 3.2) : rnd(1.6, 2.6));
+          WORLD.setSpeed(surging ? 2.0 : 0.9); gEl.textContent = surging ? 'guide: RUNNING' : 'guide: walking';
+          gEl.classList.toggle('hot', surging); if (surging) { SFX.whistle(false); S.fx('He speeds up!', 'bad'); } else S.fx('He slows down', '');
         }
-        live.forEach((it, i) => { if (t > it.die) { live.delete(i); it.el.classList.add('gone'); setTimeout(() => it.el.remove(), 300); } });
+        const z = UI.auto ? 0 : C.rel.z; const inside = z >= ZMIN && z <= ZMAX;
+        if (inside) inZone += step;
+        if (inside !== wasIn) { wasIn = inside; if (!inside) S.fx(z < ZMIN ? 'Falling behind!' : 'Too far ahead!', 'bad'); else S.fx('In line', 'good'); }
+        meEl.style.left = pos(z) + '%'; meEl.classList.toggle('out', !inside);
+        stEl.style.width = (C.stamina * 100).toFixed(0) + '%';
+        nEl.textContent = Math.round(inZone / Math.max(0.01, t) * 100) + '%';
         if (t >= DUR) finish(false);
       });
     });
@@ -411,5 +407,5 @@ window.MG = (function () {
     });
   }
 
-  return { silence, rhythm, lunch, nightRun, schools, GROUPS };
+  return { silence, rhythm, pace, nightRun, schools, GROUPS };
 })();

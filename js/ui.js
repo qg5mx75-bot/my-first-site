@@ -46,19 +46,37 @@ window.UI = (function () {
     const spoken = window.VOICES && VOICES.speak(text, talk || opt.kind === 'think' ? (who || 'you') : 'narrator', { interrupt: true, think: opt.kind === 'think' });
     if (U.fast) finish();
     else typing = setInterval(() => { i += 3; el.textContent = full.slice(0, i); if (talk && !spoken && i % 9 === 0 && window.SFX) SFX.voice(who); if (i >= full.length) finish(); }, 26);
-    const advance = () => {
-      if (!done) { finish(); return; }
-      cleanup(); window.SFX && SFX.click(); resolve();
+    // the story flows on by itself: once the line has been read (or spoken), it moves on while you walk.
+    // Space / Enter / a tap on the box skips ahead.
+    const bar = $('narr-next').firstElementChild;
+    bar.style.transition = 'none'; bar.style.width = '0%';
+    let flowT = null, over = false;
+    const end = () => { if (over) return; over = true; cleanup(); if (cur === end) cur = null; resolve(); };
+    const startFlow = () => {
+      if (flowT || over) return;
+      const voiceMs = window.VOICES && VOICES.isEnabled && VOICES.isEnabled() ? VOICES.until() : 0;
+      const ms = (spoken && voiceMs > 0 ? voiceMs : Math.min(9000, full.length * 55 + 1200)) + 450;
+      void bar.offsetWidth; bar.style.transition = `width ${ms}ms linear`; bar.style.width = '100%';
+      flowT = setTimeout(end, ms);
     };
-    const keys = { down: e => { if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { if (!e.repeat) advance(); return true; } return false; } };
+    const origFinish = finish;
+    const advance = () => {
+      if (!done) { finishAndFlow(); return; }
+      window.SFX && SFX.click(); end();
+    };
+    function finishAndFlow() { origFinish(); startFlow(); }
+    const keys = { down: e => { if (e.key === ' ' || e.key === 'Enter') { if (!e.repeat) advance(); return true; } return false; } };
     const click = () => advance();
-    const stageClick = (e) => { if (e.target.closest('button,#hud,#mg,#narr,.screen')) return; advance(); };
-    function cleanup() { U.popKeys(keys); box.removeEventListener('click', click); document.removeEventListener('pointerup', stageClick); clearTimeout(autoT); }
+    function cleanup() { U.popKeys(keys); box.removeEventListener('click', click); clearTimeout(autoT); clearTimeout(flowT); clearInterval(poll); }
     U.pushKeys(keys); box.addEventListener('click', click);
-    setTimeout(() => document.addEventListener('pointerup', stageClick), 50);
+    cur = end;
+    // start the countdown as soon as the typing has finished
+    const poll = setInterval(() => { if (done) { clearInterval(poll); startFlow(); } }, 60);
     let autoT = null;
-    if (U.auto) autoT = setTimeout(() => { finish(); cleanup(); resolve(); }, 30);
+    if (U.auto) autoT = setTimeout(() => { origFinish(); end(); }, 30);
   });
+  let cur = null;
+  U.interrupt = () => { if (cur) cur(); };
   U.hideNarr = () => { $('narr').classList.add('hidden'); WORLD.focusOn && WORLD.focusOn(null); };
 
   // ---------- thoughts ----------

@@ -126,5 +126,24 @@ window.STORY = (function () {
         { id: 'd7e', t: 'Climb the hill, wait for the sun', end: 'E8' }] }
   ];
 
-  return { GUESSES, STANCE_LINES, ENDINGS, DECISIONS, oasisText };
+  // Breaking the guide's rules yourself, while you walk: the van ending, told three ways.
+  const VAN = {
+    behind: { end: 'E3', title: 'Left behind',
+      text: ['Step by step the line pulled away from you, and you let it go.',
+        'The whistle screamed twice. “You there! You fell behind. To the van!”',
+        'From the van’s window you watch the gray jumpers shrink into the heat. For a whole day you suffered for a prize you could not name. Perhaps it never mattered at all.'],
+      meaning: 'You stopped keeping pace, and the race simply left you behind. Mahfouz’s guide never waits: the system moves on, and whoever cannot follow is set aside without a second look. Was it weakness, or did some part of you refuse to run toward a prize nobody could name?' },
+    ahead: { end: 'E1', title: 'Ahead of the guide',
+      text: ['For a few proud steps you were ahead of everyone, even him.',
+        'The whistle cut the air. “Nobody walks ahead of the guide. To the van!”',
+        'Inside the van there is shade, water and a soft seat. Through the dusty window you watch the line of gray jumpers move on behind the tall man, exactly where he wants them.'],
+      meaning: 'You tried to set your own pace, and the system could not allow it. In Mahfouz’s desert even running too well is a crime, because the guide must always be first. Ask yourself: was the race ever about speed, or only about obedience?' },
+    away: { end: 'E1', title: 'Out of line',
+      text: ['You stepped out of the line to see the desert with your own eyes.',
+        'The whistle found you at once. “Back in line? Too late. To the van!”',
+        'Inside the van there is shade, water and a soft seat. You are safe. You are also out. The line closes behind you as if you had never been there.'],
+      meaning: 'You wandered from the path, and the system named it disobedience. Mahfouz’s race allows only one road, the guide’s. Curiosity, the wish to look around for yourself, is exactly what the rules were written to forbid.' }
+  };
+
+  return { GUESSES, STANCE_LINES, ENDINGS, DECISIONS, oasisText, VAN };
 })();

@@ -7,13 +7,15 @@ A choice-driven browser game based on Naguib Mahfouz's short story **“Under a 
 **Play it:** open `index.html` in any modern browser (double-click it). No installation is needed. The published link is listed under “Playable link” below.
 
 ## How to play
-- **Mouse / touch:** tap a choice card. Tap the narration box (or anywhere on the desert) to continue.
-- **Keyboard:** `1` `2` `3` choose · `Space` / `Enter` continue · `M` mute · `Esc` closes windows.
+- **You move yourself (first-person view):** you march with the line by default. `W` walks faster, `S` holds back, `A` / `D` step sideways, `Shift` runs (it uses stamina, linked to your Will), and you look all around by dragging the mouse or with `←` `→` (`Q` `E`). On a phone: the stick on the left walks, the RUN button runs, and dragging anywhere looks around.
+- **Breaking the rules has consequences:** fall far behind the line, walk ahead of the guide, or wander out of the line, and the guide whistles a warning (the screen edges turn red). After three warnings, or a serious break, he sends you **to the van**, and the game ends with one of three special van endings (*Left behind*, *Ahead of the guide*, *Out of line*), each read and explained by the narrator. The van is always visible beside the line.
+- **The story flows while you walk:** narration and dialogue move on by themselves once a line has been read or spoken (a thin bar shows the time left). `Space` / `Enter` or a tap on the box skips ahead.
+- **Keyboard:** `1` `2` `3` choose · `M` mute · `V` voices · `C` camera · `Esc` closes windows.
 - Sign the race card, write your guess for the oasis, and try to stay in the race.
 - Five short **mini-games** (12–15 seconds each, all skippable). Each opens with a one-line goal, a 3-2-1 countdown and a big GO, and ends with a result card. Failing never blocks the story; it changes your meters and the text:
   1. **The Silence**: hold the button (or Space) whenever someone tempts you to speak. Don't let go while the guide is watching.
   2. **“Copy me!”**: tap on the beat (Space or tap) as the steps reach the ring. PERFECT / GOOD / MISS, with a combo counter.
-  3. **Lunch at the great rock**: food pops up on six plates; tap it (or press 1–6) before it disappears.
+  3. **Keep your place**: on the way to the great rock the guide keeps changing his pace. Hold RUN (Shift / Space) when he surges and let go when he slows, to stay inside the green band of the line.
   4. **Night run**: “RUN!”. Move left and right to dodge the pits (three hearts) and grab the water drops.
   5. **Five schools of thought**: tap a group (or walk with the arrows) to hear it, then press Join (this is the final choice).
 - **Meters:** Will (starts at 10), Dignity (5) and Obedience (0), each on a scale of 0 to 10.
@@ -29,7 +31,7 @@ A choice-driven browser game based on Naguib Mahfouz's short story **“Under a 
 | 1 | The appointed morning: your guess for the oasis | dawn | — |
 | 2 | The silence: “Have you got a match?” | dawn | **Two words** |
 | 3 | “Copy me!”: a young man stumbles | noon | **A hand offered** |
-| 4 | Lunch at the great rock: idealist or sadist? | noon | — |
+| 4 | Rest at the great rock: idealist or sadist? | noon | — |
 | 5 | The sun goes down: two men give up | dusk | **The will gives way** |
 | 6 | The slap: silent / voice / shield | night | — |
 | 7 | Five schools of thought | night | **Waiting to be found · Back toward the old order · The oasis on the card · Following the stars · An appointment with the sun** |

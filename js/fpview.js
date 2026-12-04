@@ -133,101 +133,250 @@
     F.mid = S.add.tileSprite(0, 0, 10, 10, 'dMid').setOrigin(0, 1);
     F.hill = S.add.image(0, 0, 'hill').setOrigin(0.5, 1).setVisible(false);
     F.ground = S.add.graphics();
+    F.haze = S.add.graphics();
     F.rock = S.add.image(0, 0, 'rock').setOrigin(0.5, 1).setVisible(false);
     F.lampGlow = S.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffb860).setVisible(false);
     F.lamp = S.add.image(0, 0, 'lamp').setOrigin(0.5, 1).setVisible(false);
-    F.van = S.add.image(0, 0, 'fpVanB').setOrigin(0.5, 1).setVisible(false);
+    // the van: seen from behind, from the front, or from the side, depending on where you stand
+    F.van = S.add.container(0, 0).setVisible(false);
+    F.vanEnd = S.add.image(0, 0, 'fpVanB').setOrigin(0.5, 1);
+    F.vanSide = S.add.container(0, 0);
+    F.vanBody = S.add.image(0, -18, 'van').setOrigin(0.5, 1);
+    F.vanW1 = S.add.image(-95, -22, 'wheel'); F.vanW2 = S.add.image(100, -22, 'wheel');
+    F.vanSide.add([S.add.image(0, -4, 'shadow').setScale(5.4, 0.5), F.vanBody, F.vanW1, F.vanW2]);
+    F.vanSh = S.add.image(0, -2, 'shadow').setScale(3.8, 0.5);
+    F.van.add([F.vanSh, F.vanEnd, F.vanSide]);
     F.vanLights = S.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xff3030).setVisible(false);
     F.actors = S.add.container(0, 0);
     F.fx = S.add.graphics();
     F.glows = [];
-    F.root.add([F.far, F.mid, F.hill, F.ground, F.lampGlow, F.actors, F.fx]);
+    F.root.add([F.far, F.mid, F.hill, F.ground, F.haze, F.lampGlow, F.actors, F.fx]);
     people().forEach(figure);
     F.actors.add([F.rock, F.lamp, F.van, F.vanLights]);
     F.handL = S.add.image(0, 0, 'pArm').setOrigin(0.5, 0.12).setDepth(30);
     F.handR = S.add.image(0, 0, 'pArm').setOrigin(0.5, 0.12).setDepth(30).setFlipX(true);
-    F.handProp = S.add.image(0, 0, 'bread').setDepth(30.5).setVisible(false);
+    F.handProp = S.add.image(0, 0, 'cig').setDepth(30.5).setVisible(false);
     F.smoke = S.add.particles(0, 0, 'soft', { lifespan: 2200, speedX: { min: -12, max: 10 }, speedY: { min: -34, max: -16 }, scale: { start: 0.1, end: 0.6 }, alpha: { start: 0.4, end: 0 }, tint: 0xd8d8de, emitting: false }).setDepth(30.6);
+    F.dust = S.add.particles(0, 0, 'soft', { lifespan: 900, speedX: { min: -40, max: 40 }, speedY: { min: -30, max: -8 }, scale: { start: 0.15, end: 0.7 }, alpha: { start: 0.3, end: 0 }, tint: 0xe8d6b0, emitting: false }).setDepth(30.4);
     F.blink = S.add.rectangle(0, 0, 10, 10, 0x05060f).setOrigin(0, 0).setDepth(39).setAlpha(0);
-    F.extra = [F.root, F.handL, F.handR, F.handProp, F.smoke, F.blink];
+    F.extra = [F.root, F.handL, F.handR, F.handProp, F.smoke, F.dust, F.blink];
     applyMode();
   };
-  W$.fpLayout = () => {
-    if (!F.root) return;
-    F.blink.setSize(M.W, M.H);
-  };
+  W$.fpLayout = () => { if (F.root) F.blink.setSize(M.W, M.H); };
 
-  // ---------- camera ----------
-  const cam = { x: 0, L: 0.68, facing: 1, eye: 1.6, kind: 'march', wx: 0, init: false, yaw: 0, bob: 0 };
-  let blink = 0;
+  // ---------- geometry ----------
+  // The view works in metres. In the march, Z runs forward along the race and L runs sideways; both live in the
+  // group's own frame (the line stays put while the desert flows past). In the camp, L comes from the camp's
+  // x position and Z from how far back someone stands.
   const HY = () => Math.round(M.horizonY + M.charH * 0.4);
   const FOC = () => Math.min(M.H * 0.42, M.W * 0.6);
-  const mpp = () => 1.75 / M.charH;             // metres per side-view pixel (a person is 1.75 m)
+  const mpp = () => 1.75 / M.charH;               // metres per side-view pixel (a person is 1.75 m)
+  const KZ = 1.3;                                 // stretch along the race
   const squash = z => (z < 4 ? z : 4 + (z - 4) * 0.55); // keep far runners (and the guide) readable
-  const LANE = 1.35, CAM_L = 0.68; // the guide leads in the gap you look down
-const lane = q => q.guide ? CAM_L : (q.row - 1) * LANE + ((q.jit || 0) / 7 - 0.5) * 0.3;
-  function project(L, z, h) {
-    const f = FOC() / z; return { x: M.W / 2 + (L - cam.L) * f + cam.yaw, y: HY() + (cam.eye - (h || 0)) * f + cam.bob, f };
-  }
-  // where a runner is, in metres from your eyes: lateral L, depth z
-  function place(q) {
+  const LANE = 1.35, CAM_L = 0.68;                // the guide leads in the gap you look down
+  const VAN_L = -5.6, VAN_AHEAD = 3.2;            // the van rolls along beside the line, on your left
+  const lane = q => q.guide ? CAM_L : (q.row - 1) * LANE + ((q.jit || 0) / 7 - 0.5) * 0.3;
+  const campZ = wy => 2.4 + (M.groundY + M.charH * 0.3 - wy) / M.charH * 10;
+  const wrapA = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+
+  // ---------- you: position, look, stamina ----------
+  const C = W$.ctl = {
+    rules: false,          // set by the story while the guide's rules apply
+    rel: { L: 0, z: 0 },   // your offset from your place at the back of the line (metres)
+    yaw: 0, stamina: 1, input: { f: 0, s: 0, turn: 0, run: false, look: 0 },
+    free: false, pace: false, moving: 0, running: false, danger: 0, groupMS: 0, phase: 0
+  };
+  const cam = { L: CAM_L, Z: 0, wx: 0, eye: 1.6, kind: 'march', init: false, bob: 0, anchor: 0 };
+  const van = { L: VAN_L, Z: 0, lastX: null, init: false };
+  let blink = 0, fwdGround = 0;
+
+  // absolute (L, Z) of a runner, the guide or anything else on the sand
+  function where(q) {
     if (cam.kind === 'camp') {
       const wx = q.mode === 'world' ? q.wx : q.x - M.W / 2 + W$.camX; const wy = q.mode === 'world' ? q.wy : q.y;
-      return { L: (wx - cam.wx) * mpp() * 0.9, z: campZ(wy) };
+      return { L: wx * mpp() * 0.9, Z: campZ(wy) };
     }
-    return { L: lane(q), z: squash((q.x - cam.x) * mpp() * 1.3 * cam.facing) };
+    if (q.vb) { // walking to the van: from where they were to the van door
+      const v = q.vb; const t = I.clamp((v.x0 - q.x) / Math.max(1, v.x0 - v.door), 0, 1); const e = t * t * (3 - 2 * t);
+      return { L: v.L0 + (van.L + 1.7 + v.k * 0.55 - v.L0) * e, Z: v.Z0 + (van.Z - 0.6 - v.Z0) * e, t };
+    }
+    return { L: lane(q), Z: q.x * mpp() * KZ };
   }
-  const campZ = wy => 2.4 + (M.groundY + M.charH * 0.3 - wy) / M.charH * 10;
+  // project a point on the sand (h metres above it) into the screen, from your eyes
+  function project(L, Z, h) {
+    const dx = L - cam.L, dzr = Z - cam.Z;
+    const dz = cam.kind === 'camp' ? dzr : (dzr > 0 ? squash(dzr) : dzr);
+    const cs = Math.cos(C.yaw), sn = Math.sin(C.yaw);
+    const cx = dx * cs - dz * sn, cz = dx * sn + dz * cs;
+    if (cz < 0.25) return { x: 0, y: 0, f: 0, cz, dx, dz, off: true };
+    const f = FOC() / cz;
+    return { x: M.W / 2 + cx * f, y: HY() + (cam.eye - (h || 0)) * f + cam.bob, f, cz, dx, dz, off: false };
+  }
+
+  // keyboard, mouse / touch look, joystick (wired from ui.js through W$.ctl.input)
+  const keys = new Set();
+  const typing = e => e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
+  document.addEventListener('keydown', e => { if (typing(e)) return; keys.add(e.key.length === 1 ? e.key.toLowerCase() : e.key); if (C.free && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault(); });
+  document.addEventListener('keyup', e => keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
+  window.addEventListener('blur', () => keys.clear());
+  function readInput() {
+    const k = n => keys.has(n); const j = C.input;
+    let f = (k('w') || k('ArrowUp') ? 1 : 0) - (k('s') || k('ArrowDown') ? 1 : 0) + (j.jy || 0);
+    let s = (k('d') ? 1 : 0) - (k('a') ? 1 : 0) + (j.jx || 0);
+    const turn = (k('ArrowRight') || k('e') ? 1 : 0) - (k('ArrowLeft') || k('q') ? 1 : 0);
+    const run = k('Shift') || !!j.run || (j.jy || 0) > 0.92;
+    return { f: I.clamp(f, -1, 1), s: I.clamp(s, -1, 1), turn, run };
+  }
+  W$.look = dx => { C.yaw = wrapA(C.yaw + dx); C.lookT = 2.5; };
+
+  // are you the one moving right now?
+  function canMove() {
+    const p = W$.player(); const mg = document.getElementById('mg');
+    const choosing = document.getElementById('narr').classList.contains('choosing');
+    return (W$.fp || C.pace) && !(window.UI && UI.auto) && document.body.classList.contains('playing') && W$.mode === 'march' &&
+      p.mode === 'slot' && !p.vb && p.active !== false && (mg.classList.contains('hidden') || C.pace) && !choosing && !C.caught && !W$.frozen && !document.querySelector('.screen:not(.hidden)');
+  }
+
+  const warnT = { behind: 0, ahead: 0, away: 0 }, warned = { behind: -99, ahead: -99, away: -99 };
+  function physics(dt, ts) {
+    const p = W$.player();
+    const marching = W$.mode === 'march';
+    C.groupMS = marching ? W$.speed * M.charH * 1.1 * mpp() * KZ : 0;  // how fast the line moves through the desert
+    C.free = canMove();
+    const inp = readInput(); C.input.f = inp.f;
+    const maxSt = 0.45 + (window.GAME && GAME.state ? GAME.state.will / 10 * 0.55 : 0.55);
+    let v = 0, s = 0, runNow = false;
+    if (C.free) {
+      if (inp.turn) C.yaw = wrapA(C.yaw + inp.turn * 2.1 * dt);
+      const walkMS = Math.max(2.7, C.groupMS * 0.93), runMS = Math.max(5.6, C.groupMS + 2.4);
+      runNow = inp.run && C.stamina > 0.04 && inp.f >= 0;
+      let cruise = 0;
+      if (C.pace) { v = runNow ? runMS : 2.6; s = 0; }
+      else {
+        // you walk with the line by default; W walks faster, Shift runs, S holds you back
+        const moving = C.groupMS > 0.5;
+        cruise = inp.f < 0 ? 0 : C.groupMS;
+        const fwd = moving ? (runNow ? 3.4 : 1.2) : (runNow ? runMS : walkMS);
+        v = inp.f > 0 ? fwd * inp.f : (runNow ? fwd : inp.f * 1.8); s = inp.s * 2.3;
+      }
+      const cs = Math.cos(C.yaw), sn = Math.sin(C.yaw);
+      C.rel.L += (s * cs + v * sn) * dt;
+      C.rel.z += (v * cs - s * sn) * dt + (cruise - C.groupMS) * dt;
+      C.cruise = cruise;
+      // do not walk through people
+      for (const q of O.people.concat([O.guide])) {
+        if (q === p || !q.c.visible || q.active === false || q.vb) continue;
+        const w = where(q); const dx = cam.L - w.L, dz = cam.Z - w.Z; const d = Math.hypot(dx, dz);
+        if (d < 0.6 && d > 0.001) { const push = (0.6 - d); C.rel.L += dx / d * push; C.rel.z += dz / d * push; }
+      }
+    } else {
+      // the story is steering: drift back to your place and face forward when a game needs you to
+      const k = Math.min(1, dt * 1.6); C.rel.L -= C.rel.L * k; C.rel.z -= C.rel.z * k;
+      const mgOpen = !document.getElementById('mg').classList.contains('hidden');
+      let aim = null;
+      if (p.vb) { const w = where(p); aim = w.t < 0.98 ? Math.atan2(van.L + 1.7 - cam.L, van.Z - 0.6 - cam.Z) : 0; }
+      else if (p.dir < 0 && W$.mode === 'march') aim = Math.PI;
+      else if (mgOpen || (window.UI && UI.auto) || W$.mode !== 'march') aim = 0;
+      if (aim !== null && !(C.lookT > 0 && !p.vb && !mgOpen)) C.yaw = wrapA(C.yaw + wrapA(aim - C.yaw) * Math.min(1, dt * 3));
+    }
+    C.lookT = Math.max(0, (C.lookT || 0) - dt);
+    C.running = runNow && (v > 0.1);
+    C.stamina = I.clamp(C.stamina + (C.running ? -0.2 : 0.12) * dt, 0, maxSt);
+    // how much you move over the sand (for your bob, footsteps and dust)
+    const ground = C.free ? Math.hypot(v + (C.cruise || 0), s) : (marching ? C.groupMS : 0) + (p.vb && p.forceWalk ? 2.5 : 0);
+    C.moving += (Math.min(1.6, ground / 2.7) - C.moving) * Math.min(1, dt * 6);
+    const prev = Math.sin(C.phase); C.phase += dt * (5 + C.moving * 3.4) * (C.moving > 0.05 ? 1 : 0);
+    if (C.moving > 0.2 && Math.sign(prev) !== Math.sign(Math.sin(C.phase)) && window.SFX) SFX.step(0.6 + C.moving * 0.25);
+    if (C.running && !W$.calm && Math.random() < dt * 14) F.dust.emitParticleAt(M.W / 2 + (Math.random() - 0.5) * M.W * 0.5, M.H - 10, 1);
+    rules(dt, ts);
+  }
+
+  // the guide's rules, as you move: fall behind, overtake him, or leave the line
+  function rules(dt, ts) {
+    C.danger = 0;
+    const g = O.guide;
+    if (!C.free || C.pace || !C.rules || !g.c.visible || g.active === false) { for (const k in warnT) warnT[k] = Math.max(0, warnT[k] - dt); return; }
+    const marching = C.groupMS > 0.6;
+    const gZ = where(g).Z; const myZ = cam.Z;
+    const lim = {
+      behind: marching ? I.clamp((-C.rel.z - 8) / 10, 0, 2) : 0,                     // 8 m behind: warning, 18 m: van
+      ahead: I.clamp((myZ - (gZ - 1.2)) / 3, 0, 2),                                 // past the guide
+      away: I.clamp((Math.hypot(C.rel.L, marching ? 0 : C.rel.z) - 5) / 4.5, 0, 2)  // out of the line
+    };
+    for (const k in lim) {
+      const v = lim[k]; C.danger = Math.max(C.danger, Math.min(1, v + (v > 0 ? 0.25 : 0)));
+      if (v > 0) {
+        warnT[k] += dt;
+        if (ts - warned[k] > 9) { warned[k] = ts; W$.onRule && W$.onRule(k, 'warn'); }
+        if (v >= 1 || warnT[k] > 10) { warnT[k] = 0; W$.onRule && W$.onRule(k, 'van'); }
+      } else warnT[k] = Math.max(0, warnT[k] - dt * 0.5);
+    }
+  }
 
   function updateCamera(dt) {
     const p = W$.player();
     const kind = W$.mode === 'camp' ? 'camp' : 'march';
-    let facing = 1, tx = cam.x, tL = CAM_L;
     if (kind === 'march') {
-      const slots = O.people.filter(q => q.active && q.mode === 'slot' && q.c.visible);
-      if (p.mode === 'slot' || !slots.length) {
-        const minX = slots.length ? Math.min(...slots.map(q => q.x)) : p.x;
-        tx = minX - M.spacing * 1.9; facing = p.act === 'look' ? -1 : 1;
-      } else { tx = p.x; tL = lane(p); facing = p.mode === 'free' ? (p.dir || 1) : 1; }
-    } else { cam.wx += (((p.mode === 'world' ? p.wx : W$.camX)) - cam.wx) * Math.min(1, dt * 6); }
-    if (!cam.init || kind !== cam.kind) { if (cam.init) blink = 1; cam.kind = kind; cam.x = tx; cam.L = tL; cam.wx = p.mode === 'world' ? p.wx : W$.camX; cam.init = true; }
-    if (facing !== cam.facing) { blink = 1; cam.facing = facing; cam.x = tx; }
-    cam.x += (tx - cam.x) * Math.min(1, dt * 4); cam.L += (tL - cam.L) * Math.min(1, dt * 3);
+      const slots = O.people.filter(q => q.active && q.mode === 'slot' && q.c.visible && !q.vb);
+      const minX = slots.length ? Math.min(...slots.map(q => q.x)) : p.x;
+      const anchor = (minX - M.spacing * 1.9) * mpp() * KZ;
+      cam.anchor = cam.init && cam.kind === 'march' ? cam.anchor + (anchor - cam.anchor) * Math.min(1, dt * 4) : anchor;
+      let tL, tZ;
+      if (p.vb) { const w = where(p); tL = w.L; tZ = w.Z - 0.4; }
+      else { tL = CAM_L + C.rel.L; tZ = cam.anchor + C.rel.z; }
+      if (!cam.init || cam.kind !== kind || p.vb) { cam.L = tL; cam.Z = tZ; } else { cam.L += (tL - cam.L) * Math.min(1, dt * 12); cam.Z += (tZ - cam.Z) * Math.min(1, dt * 12); }
+    } else {
+      const target = (p.mode === 'world' ? p.wx : W$.camX);
+      cam.wx = cam.kind === 'camp' && cam.init ? cam.wx + (target - cam.wx) * Math.min(1, dt * 6) : target;
+      cam.L = cam.wx * mpp() * 0.9 + C.rel.L; cam.Z = C.rel.z;
+    }
+    if (!cam.init || kind !== cam.kind) { if (cam.init) blink = 1; cam.kind = kind; cam.init = true; }
     const eye = p.pose === 'sit' ? 0.95 : 1.6; cam.eye += (eye - cam.eye) * Math.min(1, dt * 3);
-    // you look a little toward whoever is speaking
-    let yaw = 0; const sp = W$.speaker; if (sp && sp !== p && sp.fp && sp.fp.vis) yaw = (M.W / 2 - sp.fp.x) * 0.25;
-    cam.yaw += (yaw - cam.yaw) * Math.min(1, dt * 2.5);
-    const w = W$.calm ? 0 : Math.min(1, p.walk || 0);
-    cam.bob = -Math.abs(Math.sin(p.phase || 0)) * M.H * 0.012 * w;
+    const w = W$.calm ? 0 : Math.min(1.2, C.moving);
+    cam.bob = -Math.abs(Math.sin(C.phase)) * M.H * 0.012 * w;
     blink = Math.max(0, blink - dt * 2.6);
+    // the van keeps pace beside the line; when held or driving it moves on its own
+    const v = O.vanState; const h = W$.vanHome();
+    van.Z = cam.anchor + VAN_AHEAD + (v.x - h.x) * mpp() * KZ; van.L = VAN_L;
   }
 
   // ---------- ground ----------
-  const pebbles = [...Array(46)].map(() => ({ L: (Math.random() - 0.5) * 26, z: Math.random() * 30, s: 0.5 + Math.random() }));
-  function drawGround(P, ts) {
+  const pebbles = [...Array(70)].map(() => ({ L: (Math.random() - 0.5) * 40, z: Math.random() * 40, s: 0.5 + Math.random(), t: Math.random() < 0.22 }));
+  function drawGround(P, ts, dt) {
     const g = F.ground; g.clear(); const hy = HY(); const W = M.W, H = M.H;
-    const near = I.lerpC(P.ground, 0x000000, 0.06), far = I.lerpC(P.mid, P.ground, 0.4);
+    const near = I.lerpC(P.ground, 0x000000, 0.08), far = I.lerpC(P.mid, P.ground, 0.4);
     g.fillGradientStyle(far, far, near, near, 1); g.fillRect(0, hy - 2, W, H - hy + 4);
-    const fwd = (cam.kind === 'camp' ? 0 : W$.scroll * mpp() * 1.3);
-    // ripples sliding toward you as you run
-    const gap = 1.1; const off = fwd % gap; const line = I.lerpC(P.ground, 0x2a1a20, 0.22);
-    for (let j = 0; j < 26; j++) {
-      const z = 0.6 + j * gap - off; if (z <= 0.3) continue; const pr = project(0, z); if (pr.y > H + 4) continue;
-      g.lineStyle(Math.max(1, 2.4 - z * 0.08), line, Math.max(0, 0.22 - z * 0.008));
-      g.beginPath(); for (let x = 0; x <= W; x += 32) { const yy = pr.y + Math.sin(x * 0.012 + z * 1.7) * pr.f * 0.025; if (x === 0) g.moveTo(x, yy); else g.lineTo(x, yy); } g.strokePath();
+    // the desert flows past at the line's speed; your own steps move you within the line
+    if (cam.kind === 'march' && W$.mode !== 'still') fwdGround += C.groupMS * dt;
+    const fwd = fwdGround + (cam.kind === 'march' ? cam.Z : cam.Z), lat = cam.L;
+    // soft dune swells and ripples, sliding toward you as you move
+    const cs = Math.cos(C.yaw);
+    const line = I.lerpC(P.ground, 0x2a1a20, 0.2), swell = I.lerpC(P.ground, 0x3a2430, 0.12);
+    const gap = 1.1; const off = ((fwd * cs) % gap + gap) % gap;
+    for (let j = 0; j < 28; j++) {
+      const z = 0.6 + j * gap - off; if (z <= 0.3) continue; const f = FOC() / z; const y = hy + cam.eye * f + cam.bob; if (y > H + 4) continue;
+      if (j % 5 === 0) { g.fillStyle(swell, Math.max(0, 0.16 - z * 0.004)); g.fillRect(0, y - f * 0.06, W, f * 0.12); }
+      g.lineStyle(Math.max(1, 2.4 - z * 0.08), line, Math.max(0, 0.2 - z * 0.007));
+      g.beginPath(); for (let x = 0; x <= W; x += 32) { const yy = y + Math.sin(x * 0.012 + z * 1.7 + C.yaw * 4) * f * 0.025; if (x === 0) g.moveTo(x, yy); else g.lineTo(x, yy); } g.strokePath();
     }
-    // pebbles and tufts in the sand
-    const latOff = cam.kind === 'camp' ? cam.wx * mpp() * 0.9 : 0; const peb = I.lerpC(P.ground, 0x2a1a20, 0.35);
+    // pebbles and dry tufts, fixed in the desert, so they slide past when you walk or turn
+    const peb = I.lerpC(P.ground, 0x2a1a20, 0.35), tuft = I.lerpC(P.ground, 0x5a5030, 0.45);
     for (const b of pebbles) {
-      let z = ((b.z - fwd) % 30 + 30) % 30 + 0.5; let L = ((b.L - latOff) % 26 + 39) % 26 - 13;
-      const pr = project(L, z); if (pr.y > H + 10 || pr.x < -40 || pr.x > W + 40) continue;
-      g.fillStyle(peb, Math.min(0.5, 0.7 - z * 0.02)); g.fillEllipse(pr.x, pr.y, 0.12 * b.s * pr.f, 0.04 * b.s * pr.f);
+      const Z = cam.Z + (((b.z - fwd) % 40 + 40) % 40) - 20; const L = cam.L + ((((b.L - lat) % 40) + 60) % 40) - 20;
+      const pr = project(L, Z); if (pr.off || pr.y > H + 10 || pr.x < -40 || pr.x > W + 40 || pr.cz > 30) continue;
+      const a = Math.min(0.55, 0.75 - pr.cz * 0.025);
+      if (b.t) { g.lineStyle(Math.max(1, pr.f * 0.012), tuft, a); for (let k = -2; k <= 2; k++) g.lineBetween(pr.x, pr.y, pr.x + k * pr.f * 0.025, pr.y - pr.f * (0.07 + Math.abs(k) * -0.01)); }
+      else { g.fillStyle(peb, a); g.fillEllipse(pr.x, pr.y, 0.12 * b.s * pr.f, 0.04 * b.s * pr.f); }
     }
-    // the van's tracks, running back toward the horizon
+    // the van's tracks, running toward the horizon
     if (O.tracks.visible && O.tracks.alpha > 0.01) {
       g.fillStyle(I.lerpC(P.ground, 0x1a1020, 0.45), 0.55 * O.tracks.alpha);
-      for (let k = 0; k < 40; k++) { const z = 1 + k * 0.7 - (fwd % 0.7); for (const L of [-0.9, 0.9]) { const pr = project(L + 0.6, z); g.fillEllipse(pr.x, pr.y, 0.18 * pr.f, 0.06 * pr.f); } }
+      for (let k = 0; k < 40; k++) { const z = 1 + k * 0.7 - (fwd % 0.7); for (const L of [-0.9, 0.9]) { const pr = project(cam.L + L, cam.Z + z); if (!pr.off) g.fillEllipse(pr.x, pr.y, 0.18 * pr.f, 0.06 * pr.f); } }
     }
+    // haze on the horizon
+    const hz = F.haze; hz.clear(); const hc = P.skyHor;
+    hz.fillGradientStyle(hc, hc, hc, hc, 0, 0, 0.55, 0.55); hz.fillRect(0, hy - M.charH * 0.9, W, M.charH * 0.9);
+    hz.fillGradientStyle(hc, hc, hc, hc, 0.55, 0.55, 0, 0); hz.fillRect(0, hy, W, M.charH * 0.7);
   }
 
   // ---------- figures ----------
@@ -244,7 +393,7 @@ const lane = q => q.guide ? CAM_L : (q.row - 1) * LANE + ((q.jit || 0) / 7 - 0.5
     else if (q.pose === 'point') { aR = -2.1; }
     else if (q.pose === 'talk') { aR = -0.5 + Math.sin(ts * 4 + jit) * 0.45; }
     let prop = null; const a = q.act;
-    if (a === 'smoke' || a === 'drink' || a === 'eat') { aR = -2.75 + Math.sin(ts * 2 + jit) * 0.06; prop = a === 'smoke' ? 'cig' : a === 'drink' ? 'flask' : 'bread'; }
+    if (a === 'smoke' || a === 'drink') { aR = -2.75 + Math.sin(ts * 2 + jit) * 0.06; prop = a === 'smoke' ? 'cig' : 'flask'; }
     else if (a === 'blow' || a === 'wipe' || a === 'cap') aR = -2.8;
     else if (a === 'whisper') { aR = -2.5; upR = 0.08; }
     else if (a === 'laugh') { upY += Math.sin(ts * 32) * 2.5; aL = 0.7; upR = Math.sin(ts * 6) * 0.04; }
@@ -262,7 +411,6 @@ const lane = q => q.guide ? CAM_L : (q.row - 1) * LANE + ((q.jit || 0) / 7 - 0.5
       f.head.setTexture((front ? 'fHead' : 'bHead') + f.skin);
       f.cap.setTexture(g ? (front ? 'capGF' : 'capGB') : 'capW'); f.cap.y = g && front ? -194 : -197;
       f.beard.setVisible(front && !!q.beardy); f.must.setVisible(front && !!q.musty);
-      // in front of the body when facing you, behind it when seen from the back
       f.up.bringToTop(f.armL); f.up.bringToTop(f.armR); f.up.bringToTop(f.head); f.up.bringToTop(f.beard); f.up.bringToTop(f.must); f.up.bringToTop(f.cap); f.up.bringToTop(f.prop);
     }
     return prop;
@@ -270,63 +418,72 @@ const lane = q => q.guide ? CAM_L : (q.row - 1) * LANE + ((q.jit || 0) / 7 - 0.5
 
   function updateFigures(dt, ts, P) {
     const lampOn = O.lamp.visible && O.lampGlow.visible;
-    const lampP = lampOn ? place({ mode: 'world', wx: O.lamp.wx, wy: M.groundY - M.charH * 0.05, x: O.lamp.x, y: O.lamp.y, row: 1 }) : null;
+    const lampW = lampOn ? (cam.kind === 'camp' ? { L: O.lamp.wx * mpp() * 0.9, Z: campZ(M.groundY - M.charH * 0.05) } : { L: CAM_L - 2.2, Z: (O.lamp.x) * mpp() * KZ }) : null;
+    const p = W$.player();
     for (const q of people()) {
       const f = q.fp; if (!f) continue;
-      const p = W$.player();
       let vis = q !== p && q.c.visible && q.active !== false;
-      let pl = vis ? place(q) : null;
-      if (pl && (pl.z < 0.9 || pl.z > 60)) vis = false;
+      const w = vis ? where(q) : null; const pr = w ? project(w.L, w.Z) : null;
+      if (pr && (pr.off || pr.cz < 0.9 || pr.cz > 60)) vis = false;
       f.vis = vis; f.c.setVisible(vis);
-      if (!vis) { if (pl) { f.x = pl.L < cam.L ? -40 : M.W + 40; f.top = HY(); } continue; }
-      const pr = project(pl.L, pl.z); const k = (q.guide ? 1.06 : (q.scaleK || 1)) * 1.75 * pr.f / 205;
-      const front = cam.kind === 'camp' ? true : (q.dir || 1) * cam.facing < 0;
+      if (!vis) { if (pr) { f.x = pr.cx < 0 ? -40 : M.W + 40; f.top = HY(); } continue; }
+      const k = (q.guide ? 1.06 : (q.scaleK || 1)) * 1.75 * pr.f / 205;
+      const front = cam.kind === 'camp' ? true : (q.dir || 1) * pr.dz < 0;
       const prop = poseFigure(q, f, front, ts);
       f.c.setPosition(pr.x, pr.y).setScale(k);
-      const near = I.clamp((pl.z - 0.9) / 0.6, 0, 1);
-      f.c.setAlpha(q.c.alpha * near);
-      f.x = pr.x; f.top = pr.y - (q.pose === 'sit' ? 135 : 212) * k; f.z = pl.z; f.c.zz = pl.z; f.k = k;
-      // light: ambient, the lamp, and a dimmer world when someone else speaks
-      let tint = I.lerpC(0x000000, P.amb, (q.dark || 1) * (W$.speaker && W$.speaker !== q && !q.guide ? 0.8 : 1) * (1 - Math.min(0.35, pl.z * 0.012)));
-      if (lampP) { const d = Math.hypot(pl.L - lampP.L, (pl.z - lampP.z) * 0.6) / 4; tint = I.lerpC(tint, 0xffc890, I.clamp(1 - d, 0, 1) * O.lampGlow.alpha * 0.8); }
+      f.c.setAlpha(q.c.alpha * I.clamp((pr.cz - 0.9) / 0.6, 0, 1));
+      f.x = pr.x; f.top = pr.y - (q.pose === 'sit' ? 135 : 212) * k; f.z = pr.cz; f.c.zz = pr.cz; f.k = k;
+      let tint = I.lerpC(0x000000, P.amb, (q.dark || 1) * (W$.speaker && W$.speaker !== q && !q.guide ? 0.8 : 1) * (1 - Math.min(0.35, pr.cz * 0.012)));
+      if (lampW) { const d = Math.hypot(w.L - lampW.L, (w.Z - lampW.Z) * 0.6) / 4; tint = I.lerpC(tint, 0xffc890, I.clamp(1 - d, 0, 1) * O.lampGlow.alpha * 0.8); }
       if (f.tint !== tint) { f.parts.forEach(o => o.setTint(tint)); f.tint = tint; }
       const sp = W$.speaker === q; f.halo.setAlpha(f.halo.alpha + ((sp ? 0.5 + Math.sin(ts * 3) * 0.08 : 0) - f.halo.alpha) * Math.min(1, dt * 5));
       f.sh.setAlpha(0.15 + (W$.daylight || 0) * 0.55);
-      if (prop === 'cig' && !W$.calm) { f.puffT -= dt; if (f.puffT <= 0) { f.puffT = 0.3; F.smoke.emitParticleAt(pr.x + 18 * k * (front ? -1 : 1), pr.y - 190 * k, 1); } }
+      if (prop === 'cig' && !W$.calm) { f.puffT -= dt; if (f.puffT <= 0) { f.puffT = 0.3; F.smoke.emitParticleAt(pr.x + 18 * k, pr.y - 190 * k, 1); } }
     }
-    // vehicles and landmarks
+    // the van
     const v = O.vanState;
     if (O.van.visible) {
-      const vq = { x: v.x, y: v.y, mode: 'free', guide: false, row: 0, jit: 3.5 };
-      const pl = cam.kind === 'camp' ? place(vq) : { L: -0.4, z: squash((v.x - cam.x) * mpp() * 1.3 * cam.facing) };
-      if (pl.z > 0.9 && pl.z < 70) {
-        const pr = project(pl.L, pl.z); const sc = 2.4 * pr.f / 170 * (O.van.scaleX / (M.vanW / 320) || 1);
-        const ahead = cam.kind === 'camp' || cam.facing > 0;
-        F.van.setTexture(ahead ? 'fpVanB' : 'fpVanF').setVisible(true).setPosition(pr.x, pr.y).setScale(sc).setAlpha(O.van.alpha).setTint(I.lerpC(0, P.amb, 0.96)); F.van.zz = pl.z;
-        F.vanLights.setVisible(ahead && (v.lightsOn || W$.nightness > 0.5)).setPosition(pr.x, pr.y - 60 * sc).setScale(sc * 2.2, sc * 0.9).setAlpha(O.van.alpha * (v.lightsOn ? 0.9 : 0.4)); F.vanLights.zz = pl.z - 0.01;
+      const vw = cam.kind === 'camp' ? where({ x: v.x, y: v.y, mode: 'free' }) : { L: van.L, Z: van.Z };
+      const pr = project(vw.L, vw.Z);
+      if (!pr.off && pr.cz > 1 && pr.cz < 80) {
+        // which face of the van do you see?
+        const ang = Math.atan2(pr.dx, pr.dz);          // where the van is, seen from you (0 = straight ahead of the race)
+        const side = Math.abs(Math.sin(ang)) > 0.62;
+        const m = pr.f; F.van.setVisible(true).setPosition(pr.x, pr.y).setAlpha(O.van.alpha); F.van.zz = pr.cz;
+        F.vanEnd.setVisible(!side); F.vanSide.setVisible(side);
+        if (side) { const sc = 5.4 * m / 320; const ah = project(vw.L, vw.Z + 1); F.vanSide.setScale(!ah.off && ah.x < pr.x ? -sc : sc, sc); }
+        else { F.vanEnd.setTexture(pr.dz > 0 ? 'fpVanB' : 'fpVanF').setScale(2.3 * m / 170); }
+        F.vanSh.setScale(3.8 * m / 64 * 0.9, 0.5 * m / 64 * 0.9).setAlpha(0.35);
+        const roll = (v.mode === 'home' ? W$.speed : 0) + v.speed; F.vanW1.rotation += roll * dt * 6; F.vanW2.rotation = F.vanW1.rotation;
+        const tint = I.lerpC(0, P.amb, 0.96); F.vanEnd.setTint(tint); F.vanBody.setTint(tint);
+        const tail = pr.dz > 0 && !side;
+        F.vanLights.setVisible(tail && (v.lightsOn || W$.nightness > 0.5)).setPosition(pr.x, pr.y - 1.0 * m).setScale(2.6 * m / 128, 0.9 * m / 128).setAlpha(O.van.alpha * (v.lightsOn ? 0.9 : 0.4)); F.vanLights.zz = pr.cz - 0.01;
       } else { F.van.setVisible(false); F.vanLights.setVisible(false); }
     } else { F.van.setVisible(false); F.vanLights.setVisible(false); }
+    // the rock, the lamp, the hill
     if (O.rock.visible && cam.kind === 'march') {
-      const z = squash((O.rock.x - cam.x) * mpp() * 1.3);
-      if (z > 1) { const pr = project(3.4, z); F.rock.setVisible(true).setPosition(pr.x, pr.y).setScale(6.5 * pr.f / 400).setTint(I.lerpC(P.mid, 0, 0.12)); F.rock.zz = z; } else F.rock.setVisible(false);
+      const pr = project(CAM_L + 9, O.rock.x * mpp() * KZ);
+      if (!pr.off && pr.cz > 1) { F.rock.setVisible(true).setPosition(pr.x, pr.y).setScale(6.5 * pr.f / 400).setTint(I.lerpC(P.mid, 0, 0.12)); F.rock.zz = pr.cz; } else F.rock.setVisible(false);
     } else F.rock.setVisible(false);
-    if (lampOn) {
-      const pr = project(lampP.L, lampP.z); const fl = W$.calm ? 1 : 0.92 + Math.sin(ts * 13) * 0.04;
-      F.lamp.setVisible(true).setPosition(pr.x, pr.y).setScale(2.2 * pr.f / 220).setTint(I.lerpC(0, P.amb, 0.9)); F.lamp.zz = lampP.z + 0.05;
-      F.lampGlow.setVisible(true).setPosition(pr.x, pr.y - 1.9 * pr.f).setScale(9 * pr.f / 128).setAlpha((O.lamp.lit || 0) * fl * 0.5);
+    if (lampW) {
+      const pr = project(lampW.L, lampW.Z); const fl = W$.calm ? 1 : 0.92 + Math.sin(ts * 13) * 0.04;
+      if (!pr.off) {
+        F.lamp.setVisible(true).setPosition(pr.x, pr.y).setScale(2.2 * pr.f / 220).setTint(I.lerpC(0, P.amb, 0.9)); F.lamp.zz = pr.cz + 0.05;
+        F.lampGlow.setVisible(true).setPosition(pr.x, pr.y - 1.9 * pr.f).setScale(9 * pr.f / 128).setAlpha((O.lamp.lit || 0) * fl * 0.5);
+      } else { F.lamp.setVisible(false); F.lampGlow.setVisible(false); }
     } else { F.lamp.setVisible(false); F.lampGlow.setVisible(false); }
-    F.hill.setVisible(O.hill.visible);
-    if (O.hill.visible) F.hill.setPosition(M.W * 0.74 - cam.wx * 0.04 + cam.yaw * 0.2, HY() + 2).setScale(M.charH * 2.2 / 260).setTint(I.lerpC(P.far, 0, 0.3));
+    const hillA = wrapA(0.55 - C.yaw); F.hill.setVisible(O.hill.visible && Math.abs(hillA) < 1.4);
+    if (F.hill.visible) F.hill.setPosition(M.W / 2 + hillA * FOC() * 0.95, HY() + 2).setScale(M.charH * 2.2 / 260).setTint(I.lerpC(P.far, 0, 0.3));
     // camp group lights (schools of thought)
     const groups = W$.campGroups || [];
     while (F.glows.length < groups.length) { const gl = S.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD); F.actors.add(gl); F.glows.push(gl); }
     F.glows.forEach((gl, i) => {
       const g = groups[i]; if (!g || !g.glow || !g.glow.active) { gl.setVisible(false); return; }
-      const pr = project((g.wx - cam.wx) * mpp() * 0.9, campZ(M.groundY + M.charH * 0.05)); gl.setVisible(true).setTint(g.col).setPosition(pr.x, pr.y - 0.6 * pr.f).setScale(3 * pr.f / 128, 1.8 * pr.f / 128).setAlpha(g.glow.alpha * 0.8); gl.zz = campZ(M.groundY + M.charH * 0.05) + 0.4;
+      const z = campZ(M.groundY + M.charH * 0.05); const pr = project(g.wx * mpp() * 0.9, z);
+      if (pr.off) { gl.setVisible(false); return; }
+      gl.setVisible(true).setTint(g.col).setPosition(pr.x, pr.y - 0.6 * pr.f).setScale(3 * pr.f / 128, 1.8 * pr.f / 128).setAlpha(g.glow.alpha * 0.8); gl.zz = pr.cz + 0.4;
     });
-    // far things first
     F.actors.list.sort((a, b) => (b.zz || 0) - (a.zz || 0));
-    // the guide's whistle
     F.fx.clear(); const r = W$._ring, gf = O.guide.fp;
     if (r && gf && gf.vis) { F.fx.lineStyle(3, 0xffffff, r.a); F.fx.strokeCircle(gf.x, gf.top + 30 * gf.k, r.r * gf.k * 205 / M.charH); }
   }
@@ -337,17 +494,31 @@ const lane = q => q.guide ? CAM_L : (q.row - 1) * LANE + ((q.jit || 0) / 7 - 0.5
     const W = M.W, H = M.H; const sz = Math.min(H * 0.5, W * 0.42) / 300;
     [F.handL, F.handR].forEach(h => h.setVisible(show).setScale(sz));
     F.handProp.setVisible(false); if (!show) return;
-    const s = Math.sin(p.phase || 0); const A = W$.calm ? 0 : Math.min(1, p.walk || 0); const sit = p.pose === 'sit';
+    const s = Math.sin(C.phase); const A = W$.calm ? 0 : Math.min(1.3, C.moving); const sit = p.pose === 'sit';
     const Lh = 300 * sz; const hy = H - Lh * (sit ? 0.3 : 0.36); const dx = Math.min(W * 0.4, H * 0.62);
-    F.handL.setPosition(W * 0.5 - dx + s * 14 * A, hy - Math.max(0, s) * H * 0.05 * A).setRotation(0.45 - s * 0.08 * A);
-    F.handR.setPosition(W * 0.5 + dx + s * 14 * A, hy - Math.max(0, -s) * H * 0.05 * A).setRotation(-0.45 - s * 0.08 * A);
-    const a = p.act; const prop = a === 'eat' ? 'bread' : a === 'drink' ? 'flask' : a === 'smoke' ? 'cig' : null;
+    const pump = C.running ? 1.7 : 1;
+    F.handL.setPosition(W * 0.5 - dx + s * 14 * A, hy - Math.max(0, s) * H * 0.05 * A * pump).setRotation(0.45 - s * 0.08 * A * pump);
+    F.handR.setPosition(W * 0.5 + dx + s * 14 * A, hy - Math.max(0, -s) * H * 0.05 * A * pump).setRotation(-0.45 - s * 0.08 * A * pump);
+    const prop = p.act === 'drink' ? 'flask' : p.act === 'smoke' ? 'cig' : null;
     if (prop) {
       const lift = 0.5 + 0.5 * Math.sin(ts * 1.6);
       F.handR.setPosition(W * 0.5 + W * 0.12, H - H * (0.18 + 0.12 * lift)).setRotation(-0.25);
       F.handProp.setTexture(prop).setVisible(true).setScale(sz * 6).setPosition(F.handR.x - 8 * sz, F.handR.y - 30 * sz);
     }
     const tint = I.lerpC(0x000000, I.pal().amb, 1); F.handL.setTint(tint); F.handR.setTint(tint); F.handProp.setTint(tint);
+  }
+
+  // ---------- the sky turns with you ----------
+  function updateSky() {
+    const pxR = FOC() * 0.95; const OFF = -99999;
+    O.stars.forEach(s => { const a = wrapA(s.fx * Math.PI * 2 - Math.PI - C.yaw); s.x = Math.abs(a) < 1.6 ? M.W / 2 + a * pxR * 1.4 : OFF; });
+    const si = W$.sunInfo; if (si) { const a = wrapA((si.x / M.W - 0.5) * 1.6 - C.yaw); O.sun.x = O.sunGlow.x = Math.abs(a) < 1.7 ? M.W / 2 + a * pxR : OFF; }
+    const mp = I.clamp((W$.t - 0.8) / 0.25, 0, 1);
+    const ma = wrapA((0.4 - mp * 0.08) * 1.6 - C.yaw); O.moon.x = O.moonGlow.x = Math.abs(ma) < 1.7 ? M.W / 2 + ma * pxR : OFF;
+  }
+  function restoreSky() {
+    O.stars.forEach(s => { s.x = s.fx * M.W; });
+    W$.setTime(W$.t);
   }
 
   // ---------- frame ----------
@@ -358,21 +529,23 @@ const lane = q => q.guide ? CAM_L : (q.row - 1) * LANE + ((q.jit || 0) / 7 - 0.5
     sideObjs().forEach(o => { if (o) o.cameraFilter = on ? id : 0; });
     F.extra.forEach(o => { o.cameraFilter = on ? 0 : id; });
     document.body.classList.toggle('fp', on);
-    if (on) cam.init = false;
+    if (on) cam.init = false; else restoreSky();
   }
   W$.fpUpdate = (dt, ts) => {
     if (!F.root) return;
+    updateCamera(dt); physics(dt, ts);
+    document.body.classList.toggle('can-move', C.free);
+    document.body.classList.toggle('pace', C.pace);
+    document.body.style.setProperty('--danger', (C.free ? C.danger : 0).toFixed(3));
     if (!W$.fp) return;
     sideObjs().forEach(o => { if (o) o.cameraFilter = S.cameras.main.id; });
-    const P = I.pal(); updateCamera(dt);
+    const P = I.pal();
     const hy = HY(); const W = M.W;
-    const fh = M.charH * 1.1, mh = M.charH * 0.9;
+    const fh = M.charH * 1.1, mh = M.charH * 0.9; const pxR = FOC() * 0.95;
     F.far.setSize(W, fh); F.far.tileScaleX = F.far.tileScaleY = fh / 200; F.far.setPosition(0, hy + 2).setTint(P.far);
     F.mid.setSize(W, mh); F.mid.tileScaleX = F.mid.tileScaleY = mh / 220; F.mid.setPosition(0, hy + 4).setTint(P.mid);
-    const lat = (cam.kind === 'camp' ? cam.wx * 0.08 : cam.L * 30) - cam.yaw;
-    F.far.tilePositionX = lat * 0.3 / F.far.tileScaleX + (cam.facing < 0 ? 400 : 0); F.mid.tilePositionX = lat * 0.6 / F.mid.tileScaleX + (cam.facing < 0 ? 300 : 0);
-    drawGround(P, ts); updateFigures(dt, ts, P); updateHands(ts);
-    F.root.y = 0;
+    F.far.tilePositionX = (C.yaw * pxR) / F.far.tileScaleX; F.mid.tilePositionX = (C.yaw * pxR + cam.L * 6) / F.mid.tileScaleX;
+    drawGround(P, ts, dt); updateFigures(dt, ts, P); updateHands(ts); updateSky();
     F.blink.setAlpha(blink * blink * 0.9);
   };
 
@@ -384,11 +557,29 @@ const lane = q => q.guide ? CAM_L : (q.row - 1) * LANE + ((q.jit || 0) / 7 - 0.5
     return { x: I.clamp(f.x, 30, M.W - 30), y: Math.max(70, f.top) };
   };
   W$.fpGround = (wx) => {
-    const z = campZ(M.groundY + M.charH * 0.05); const pr = project((wx - cam.wx) * mpp() * 0.9, z);
-    return { x: pr.x, y: pr.y + 12, off: pr.x < -60 || pr.x > M.W + 60 };
+    const pr = project(wx * mpp() * 0.9, campZ(M.groundY + M.charH * 0.05));
+    return { x: pr.x, y: pr.y + 12, off: pr.off || pr.x < -60 || pr.x > M.W + 60 };
   };
   W$.setView = on => {
     W$.fp = !!on; try { localStorage.setItem(KEY, on ? 'fp' : 'side'); } catch (e) {}
     if (F.root) applyMode();
+  };
+  // people walking to the van follow a path in this view too
+  const stv = W$.sendToVan;
+  W$.sendToVan = (list, opts) => {
+    if (F.root && W$.mode === 'march') {
+      const door = O.van.x + M.vanW * 0.12;
+      list.forEach((q, k) => {
+        const w = q.player ? { L: cam.L, Z: cam.Z } : where(q);
+        q.vb = { x0: q.x, door: door - k * M.charH * 0.12, L0: w.L, Z0: w.Z, k };
+      });
+      if (list.includes(W$.player())) { C.rel.L = 0; C.rel.z = 0; }
+    }
+    return stv(list, opts);
+  };
+  const rc = W$.resetCast;
+  W$.resetCast = () => {
+    rc(); if (!O) return;
+    O.people.forEach(q => { q.vb = null; }); C.rel.L = C.rel.z = 0; C.yaw = 0; C.stamina = 1; van.init = false; van.lastX = null; cam.init = false; fwdGround = 0;
   };
 })();
