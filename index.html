@@ -109,10 +109,16 @@
 
 <section id="ending" class="screen hidden" aria-live="polite">
   <div class="card ending-card">
+    <div id="end-emblem" aria-hidden="true"></div>
     <p class="kicker" id="end-kicker">Ending</p>
     <h2 id="end-title"></h2>
     <p id="end-theme" class="theme"></p>
+    <p id="end-mood" class="mood"></p>
     <div id="end-text"></div>
+    <div id="end-meaning" class="meaning">
+      <p class="m-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w1" d="M16 9a4 4 0 0 1 0 6"/><path class="w2" d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>The narrator: what your ending means</p>
+      <p id="end-meaning-text"></p>
+    </div>
     <div class="question"><b>Discuss:</b> <span id="end-q"></span></div>
     <div id="end-meters"></div>
     <p id="end-path" class="path"></p>
@@ -146,6 +152,7 @@
 <script src="js/world.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/minigames.js"></script>
+<script src="js/endings-fx.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

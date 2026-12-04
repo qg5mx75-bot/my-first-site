@@ -526,3 +526,92 @@ body.calm #mg-splash b,body.calm .mgfx{animation:none!important}
   .lane{height:74px}
   #mg-splash{top:30%}
 }
+
+/* ---------- ending emblems, mood and the narrator's explanation ---------- */
+#end-emblem{height:118px;margin:-8px -8px 14px;border-radius:6px;overflow:hidden;border:1px solid rgba(214,165,74,.35);box-shadow:inset 0 0 30px rgba(0,0,0,.45),0 8px 28px rgba(0,0,0,.35);animation:emIn 1.4s cubic-bezier(.2,.8,.2,1) both}
+#end-emblem svg{width:100%;height:100%;display:block;overflow:visible}
+@keyframes emIn{from{opacity:0;transform:scale(.94);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+#end-emblem .sky.day{fill:#e9b97a}
+#end-emblem .em-E1 .sky,#end-emblem .em-E2 .sky{fill:#e8b77c}
+#end-emblem .sky.dusk{fill:#b05a4a}
+#end-emblem .sky.night{fill:#121633}#end-emblem .sky.deep{fill:#0a0c22}
+#end-emblem .dune{fill:#d39a5c}#end-emblem .em-E3 .dune{fill:#7a3c35}
+#end-emblem [class*="em-E4"] .dune,#end-emblem .em-E5 .dune,#end-emblem .em-E6 .dune,#end-emblem .em-E7 .dune{fill:#2a2c52}
+#end-emblem .fg{fill:#3b3f63}#end-emblem .em-E1 .fg,#end-emblem .em-E2 .fg{fill:#6c6f8e}
+#end-emblem .fg circle{fill:#f1e4cc}
+#end-emblem .tw{fill:#fff;animation:tw 2.6s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}
+/* E1: the line marches away and shrinks; you sit behind glass */
+.em-E1 .e1-line{animation:march 6s linear infinite;transform-box:view-box}
+@keyframes march{0%{transform:translateX(0);opacity:1}85%{opacity:.15}100%{transform:translateX(-120px);opacity:0}}
+.em-E1 .walk,.em-E6 .walk{animation:bob .5s ease-in-out infinite alternate}
+@keyframes bob{to{translate:0 -2px}}
+.em-E1 .van rect:first-child{fill:#f1e7d6}.em-E1 .van .win{fill:#5b6a86;opacity:.85}.em-E1 .whl{fill:#2b2b35}
+.em-E1 .inside{fill:#2d3252;opacity:.8}
+/* E2: two hands meet, a warm glow and a heart */
+.em-E2 .arm{stroke:#8f93ab;stroke-width:12;stroke-linecap:round}.em-E2 .cuff{fill:#767a96}.em-E2 .palm{fill:#c98b5e}.em-E2 .fng{stroke:#c98b5e;stroke-width:4.2;stroke-linecap:round}
+.em-E2 .hand.l{animation:reachL 3.2s ease-in-out infinite}.em-E2 .hand.r{animation:reachR 3.2s ease-in-out infinite}
+@keyframes reachL{0%,100%{transform:translateX(-30px)}45%,70%{transform:translateX(-2px)}}
+@keyframes reachR{0%,100%{transform:translateX(-30px)}45%,70%{transform:translateX(-2px)}}
+.em-E2 .glow{fill:#fff2c2;opacity:0;animation:glow 3.2s ease-in-out infinite}
+@keyframes glow{0%,40%,100%{opacity:0;r:10px}55%{opacity:.75;r:26px}}
+.em-E2 .heart{fill:#e0566b;opacity:0;transform-origin:120px 58px;animation:heart 3.2s ease-in-out infinite}
+@keyframes heart{0%,45%{opacity:0;transform:translateY(6px) scale(.4)}60%{opacity:1;transform:translateY(-4px) scale(1)}85%,100%{opacity:0;transform:translateY(-22px) scale(.8)}}
+/* E3: the sun sinks, footprints fade, a figure slumps */
+.em-E3 .sun{fill:#ffcf7a;filter:drop-shadow(0 0 8px #ffb25a)}
+.em-E3 .sink{animation:sink 7s ease-in-out infinite}
+@keyframes sink{0%{transform:translateY(-22px)}100%{transform:translateY(18px);opacity:.4}}
+.em-E3 .prints ellipse{fill:#4f2621;animation:fade 2.8s ease-in-out infinite alternate}
+@keyframes fade{from{opacity:.9}to{opacity:.1}}
+.em-E3 .slump{animation:slump 3.5s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes slump{0%,100%{transform:translate(150px,102px) scale(.85) rotate(0)}50%{transform:translate(150px,104px) scale(.85,.8) rotate(-6deg)}}
+/* E4: a flickering lamp, a shooting star nobody follows */
+.em-E4 .lamp rect{fill:#6c6f8e}.em-E4 .flame{fill:#ffd27a;animation:flick .18s steps(2) infinite alternate}
+.em-E4 .halo{fill:#ffd27a;opacity:.18;animation:halo 2.2s ease-in-out infinite alternate}
+@keyframes flick{to{opacity:.75;r:4.3px}}@keyframes halo{to{opacity:.05;r:22px}}
+.em-E4 .shoot{stroke:#fff;stroke-width:1.4;stroke-linecap:round;stroke-dasharray:10 60;animation:shoot 4.5s ease-in infinite}
+@keyframes shoot{0%,70%{stroke-dashoffset:10;opacity:0}72%{opacity:1}100%{stroke-dashoffset:-60;opacity:0}}
+/* E5: the wind erases the tracks */
+.em-E5 .tracks ellipse{fill:#8c8fc4;animation:erase 4s linear infinite}
+@keyframes erase{0%{opacity:.9}55%,100%{opacity:0}}
+.em-E5 .sand circle{fill:#e3c28e;animation:blow 3.6s linear infinite}
+@keyframes blow{from{transform:translateX(-140px);opacity:0}15%{opacity:.9}to{transform:translateX(380px);opacity:0}}
+.em-E5 .lookback{animation:none}
+/* E6: an oasis that shimmers like a mirage */
+.em-E6 .mirage{animation:mirage 2.8s ease-in-out infinite alternate;transform-origin:150px 100px}
+@keyframes mirage{from{transform:skewX(-2deg) scaleY(1);opacity:.75}to{transform:skewX(2deg) scaleY(1.04);opacity:1}}
+.em-E6 .water{fill:#4fa3c9;opacity:.75}.em-E6 .trunk{stroke:#8a5d3a;stroke-width:4;fill:none;stroke-linecap:round}
+.em-E6 .leaf{stroke:#4f9a63;stroke-width:4;fill:none;stroke-linecap:round}
+.em-E6 .palm{animation:sway 3s ease-in-out infinite alternate;transform-origin:150px 98px}
+@keyframes sway{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+/* E7: the stars join into a path */
+.em-E7 .const{fill:none;stroke:#d7d9ff;stroke-width:1.2;stroke-dasharray:240;stroke-dashoffset:240;animation:draw 5s ease-in-out infinite;filter:drop-shadow(0 0 3px #9aa2ff)}
+@keyframes draw{0%{stroke-dashoffset:240;opacity:.9}60%,85%{stroke-dashoffset:0;opacity:.9}100%{stroke-dashoffset:0;opacity:0}}
+.em-E7 .node{fill:#fff;animation:pulse 2.4s ease-in-out infinite;filter:drop-shadow(0 0 4px #c9ceff)}
+@keyframes pulse{0%,100%{r:2px}50%{r:3.6px}}
+/* E8: dawn slowly breaks over the hill */
+.em-E8 .dawn{fill:#f2a65a;opacity:0;animation:dawn 8s ease-in-out infinite alternate}
+@keyframes dawn{to{opacity:.55}}
+.em-E8 .sun{fill:#ffd480;filter:drop-shadow(0 0 10px #ffb35c);animation:rise 8s ease-in-out infinite alternate}
+@keyframes rise{from{transform:translateY(14px)}to{transform:translateY(-8px)}}
+.em-E8 .hill{fill:#1c1d3a}.em-E8 .huddle{fill:#11122a}.em-E8 .fg circle{fill:#11122a}
+/* mood chip */
+.mood{display:inline-flex;align-items:center;gap:8px;margin:2px 0 14px;padding:5px 12px 5px 6px;border-radius:999px;background:rgba(214,165,74,.12);border:1px solid rgba(214,165,74,.4);font:600 13px var(--display);letter-spacing:.05em;color:#f3dca8;animation:moodIn .9s .5s both}
+.mood .ico{font-size:20px;line-height:1;display:inline-block;animation:moodBob 2.4s ease-in-out infinite}
+@keyframes moodIn{from{opacity:0;transform:translateY(8px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes moodBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(-8deg)}}
+/* the line being read */
+#end-text p,.meaning #end-meaning-text{transition:color .5s,opacity .5s,text-shadow .5s}
+#ending:has(.reading) #end-text p:not(.reading){opacity:.6}
+#end-text p.reading,#end-meaning-text.reading{color:#fff6df;text-shadow:0 0 18px rgba(243,207,122,.25)}
+/* the narrator's explanation */
+.meaning{margin:16px 0 6px;padding:14px 16px 12px;border-radius:8px;background:linear-gradient(135deg,rgba(150,140,255,.12),rgba(214,165,74,.08));border:1px solid rgba(190,180,255,.3);position:relative;animation:moodIn 1s 1s both}
+.meaning .m-head{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:700 12px var(--display);letter-spacing:.09em;text-transform:uppercase;color:#cfc8ff}
+.meaning .m-head svg{width:18px;height:18px;fill:#cfc8ff;stroke:#cfc8ff;stroke-width:1.6;stroke-linecap:round}
+.meaning .m-head svg .w1,.meaning .m-head svg .w2{fill:none;opacity:.35}
+.meaning.speaking .m-head svg .w1{animation:wv 1s infinite}.meaning.speaking .m-head svg .w2{animation:wv 1s .25s infinite}
+@keyframes wv{0%,100%{opacity:.25}50%{opacity:1}}
+.meaning.speaking{box-shadow:0 0 0 1px rgba(190,180,255,.5),0 0 26px rgba(150,140,255,.25)}
+#end-meaning-text{margin:0;font:italic 400 18px/1.55 var(--serif);color:#ece6ff}
+@media (max-width:600px){#end-emblem{height:96px}#end-meaning-text{font-size:17px}}
+@media (prefers-reduced-motion:reduce){#end-emblem *{animation:none!important}}

@@ -21,6 +21,7 @@ window.STORY = (function () {
         'The guide stops as if he had seen you with a third eye. “To the van,” he says firmly.',
         'Inside the van there is shade, water and a soft seat. Through the dusty window you watch the line of gray jumpers grow small. You are safe. You are also out. The van follows the race slowly, close enough to see it, never part of it again.'
       ],
+      meaning: "This ending is about how easily a system silences us. One whisper, one third eye, and you are set aside. The van gives you shade and water, yet it is also a quiet exile, a life watched through glass. Mahfouz asks you: was that safe seat worth the road you lost?",
       q: 'Is the van a punishment or a rescue? Why might Mahfouz make “safety” feel like defeat?'
     },
     E2: {
@@ -30,6 +31,7 @@ window.STORY = (function () {
         'The whistle screams. “To the van! Both of you!”',
         'You help him limp across the hot sand. Behind you, the line runs on and nobody looks back. Kindness was never written on the race card, and the system has no rule for it, only a punishment.'
       ],
+      meaning: "You chose a person over the prize. The race had rules for speed and for silence, but no rule for mercy, so mercy was punished. You lost the race and kept your humanity. Mahfouz leaves you to decide which of the two was really being tested.",
       q: 'Was helping him a failure in the race, or a victory over it? What does the system value more than people?'
     },
     E3: {
@@ -39,6 +41,7 @@ window.STORY = (function () {
         'From the van’s window you watch the guide, tall and tireless, almost superhuman, lead the others into the dusk.',
         'You will never know where the oasis was. For a whole day you suffered for a prize you could not name. Perhaps it never mattered at all.'
       ],
+      meaning: "Your will gave way, not because you were weak, but because the task never explained itself. Mahfouz shows how people can suffer a whole day for a prize that no one can name. When the reason is missing, even the strongest legs grow heavy. So ask yourself: what are we really running for?",
       q: 'Why do the participants accept so much suffering for a vague prize? Is the race “an entertaining game” or something else?'
     },
     E4: {
@@ -49,6 +52,7 @@ window.STORY = (function () {
         'The hours pass. The cold arrives before anyone else does. Above you the stars stay silent and very far away.',
         'You wait, as you have waited all day, for a man with a whistle to tell you what to do.'
       ],
+      meaning: "When the guide vanished, you chose to wait for him to come back. It feels like patience, but it is the same obedience in a new shape. Mahfouz warns us not to lull ourselves with a wish: the authority that left you will not return to save you. Freedom stood in front of you, and you sat down to wait.",
       q: '“Don’t lull yourself with a wish that may or may not come true!” Is waiting wise, or is it a kind of surrender?'
     },
     E5: {
@@ -59,12 +63,14 @@ window.STORY = (function () {
         'At first the tracks are deep and clear. Then the night wind rises and, grain by grain, the sand fills them in.',
         'Soon you are following only the memory of a road.'
       ],
+      meaning: "You tried to walk back into the old world: the Club, the Board, the Committee. But the wind had other plans. In Mahfouz's desert, the past cannot be followed home; its roads are already disappearing. When an old order collapses, it does not wait for us to return.",
       q: 'Why does the wind erase the tracks? Can people return to an old order after it has abandoned them?'
     },
     E6: {
       title: 'The oasis on the card', theme: 'The journey matters more than the destination',
       night: true,
       text: [], // built from the player's guess
+      meaning: "You held on to the goal printed on the card, the oasis everyone dreamed of. Yet whether you reach it matters less than you think. For Mahfouz, the meaning lives in the journey itself: the thirst, the arguments, the courage. The destination was only the reason you started walking.",
       q: 'Does the prize still matter at the end of the story? What is the real “destination” of the journey?'
     },
     E7: {
@@ -75,6 +81,7 @@ window.STORY = (function () {
         'They are beautiful, and they do not care. They show you a direction, but not a meaning. The meaning you must make yourselves.',
         'For the first time, nobody is giving orders. Freedom, you discover, is a terrifying thing.'
       ],
+      meaning: "You chose the stars: beautiful guides that never speak. No whistle, no orders, only an endless sky and your own decision. This is existential freedom. The universe can show you a direction, but never a meaning; that, you must make for yourself. It is frightening, and it is the first truly free step you have taken.",
       q: 'Is freedom empowering or terrifying for the characters? Which do you think it is for Mahfouz?'
     },
     E8: {
@@ -85,6 +92,7 @@ window.STORY = (function () {
         'Below you, four other groups move off into the dark, each one sure of its way. You cannot tell where any of them will arrive.',
         '“It was as if they had an appointment with the rise of the sun.” Slowly, very slowly, the edge of the sky begins to change colour.'
       ],
+      meaning: "You chose to face the dawn together. Mahfouz ends his story at the edge of sunrise, and so does yours: no one knows who survives, or where the others arrive. An open ending is both a gift and a challenge. The story stops here, but its question goes on in you: what will you do when the sun comes up?",
       q: 'Why does Mahfouz end the story before we learn whether anyone survives? How would you end it?'
     }
   };

@@ -114,8 +114,12 @@ window.VOICES = (function () {
     return (ahead ? ahead + GAP : 0) + len(key);
   }
   // read several lines one after another on the main channel (ending card)
-  function speakSeq(lines, who) {
-    let i = 0; const next = () => { if (i >= lines.length) { main.removeEventListener('ended', next); return; } speak(lines[i++], who, { interrupt: true }); };
+  function speakSeq(lines, who, onLine) {
+    let i = 0;
+    const next = () => {
+      if (i >= lines.length) { main.removeEventListener('ended', next); onLine && onLine(-1); return; }
+      onLine && onLine(i); if (!speak(lines[i++], who, { interrupt: true })) { main.removeEventListener('ended', next); onLine && onLine(-1); }
+    };
     main.removeEventListener('ended', main._seq || (() => {})); main._seq = next; main.addEventListener('ended', next); next();
   }
   const stop = () => { if (ok) synth.cancel(); main.pause(); side.pause(); sideQ = []; mainWait = null; if (main._seq) main.removeEventListener('ended', main._seq); };

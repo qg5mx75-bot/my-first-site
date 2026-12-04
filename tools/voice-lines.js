@@ -36,7 +36,7 @@ const url = 'file://' + path.resolve(__dirname, '..', 'index.html') + '?test=1';
   const fromMain = [...src.matchAll(/await N\(\w+ \? '([^']+)' : '([^']+)'\)/g)].flatMap(m => [m[1], m[2]]);
   const extra = await page.evaluate((fromMain) => {
     const out = []; const add = t => out.push({ key: VOICES.keyOf('narrator', t), who: 'narrator', text: t.replace(/[“”"]/g, '').replace(/…/g, '...').replace(/\s+/g, ' ').trim() });
-    Object.values(STORY.ENDINGS).forEach(E => (E.text || []).forEach(add));
+    Object.values(STORY.ENDINGS).forEach(E => { (E.text || []).forEach(add); if (E.meaning) add(E.meaning); });
     Object.keys(STORY.GUESSES).forEach(g => STORY.oasisText(g).forEach(add));
     Object.values(STORY.STANCE_LINES).forEach(add);
     const addW = (who, t) => out.push({ key: VOICES.keyOf(who, t), who, text: t.replace(/[“”"]/g, '').replace(/…/g, '...').replace(/\s+/g, ' ').trim() });

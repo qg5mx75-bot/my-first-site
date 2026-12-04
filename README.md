@@ -19,6 +19,7 @@ A choice-driven browser game based on Naguib Mahfouz's short story **“Under a 
 - **Meters:** Will (starts at 10), Dignity (5) and Obedience (0), each on a scale of 0 to 10.
 - **Cinematic dialogue (inspired by Baldur's Gate 3):** every speaker has a drawn portrait, a name plate and their own colour. The camera zooms in on whoever is talking, and letterbox bars frame the key moments. Each chapter opens with a title card.
 - **Meter checks (no dice):** some moments succeed or fail depending on how high the matching meter is.
+- **Endings that explain themselves:** every ending card opens with its own animated scene (the line marching away from the van, two hands meeting, a sun that sinks, a lamp in the dark, tracks erased by the wind, an oasis mirage, stars joining into a path, dawn over the hill) and a mood with an emoji. The narrator reads the ending aloud, lighting up each paragraph as he goes, then explains what that ending means in Mahfouz's story.
 - **Story map:** a flowchart of every path that highlights the paths you have taken. Endings you find are saved in your browser.
 
 ## Structure: 7 decision points, 8 endings

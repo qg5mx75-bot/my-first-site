@@ -423,12 +423,23 @@
     const tx = $('end-text'); tx.innerHTML = '';
     if (E.night && st.stance) { const p = document.createElement('p'); p.className = 'stance'; p.textContent = STANCE_LINES[st.stance]; tx.appendChild(p); }
     paras.forEach(t => { const p = document.createElement('p'); p.textContent = t; tx.appendChild(p); });
+    $('end-meaning-text').textContent = E.meaning || '';
+    $('end-emblem').innerHTML = ENDFX.svg(id);
+    $('end-mood').innerHTML = `<span class="ico">${ENDFX.icon(id)}</span>${ENDFX.mood(id)}`;
+    $('ending').dataset.end = id;
     $('end-q').textContent = E.q;
     $('end-meters').innerHTML = `<span style="color:var(--will)">Will <b>${st.will}</b>/10</span><span style="color:var(--dig)">Dignity <b>${st.dignity}</b>/10</span><span style="color:var(--obe)">Obedience <b>${st.obedience}</b>/10</span>`;
     $('end-path').textContent = 'Your path: ' + st.path.join(' → ') + ' → ' + E.title;
     $('end-found').textContent = `${found.size} of 8 endings found`;
     UI.show('ending'); $('ending').scrollTop = 0;
-    VOICES.speakSeq([...(E.night && st.stance ? [STANCE_LINES[st.stance]] : []), ...paras], 'narrator');
+    // the narrator reads the ending, then explains it; the line being read lights up
+    const readEls = [...tx.querySelectorAll('p'), $('end-meaning-text')];
+    const readLines = [...(E.night && st.stance ? [STANCE_LINES[st.stance]] : []), ...paras, ...(E.meaning ? [E.meaning] : [])];
+    VOICES.speakSeq(readLines, 'narrator', k => {
+      readEls.forEach((el, j) => el.classList.toggle('reading', j === k));
+      $('end-meaning').classList.toggle('speaking', readEls[k] === $('end-meaning-text'));
+      if (k >= 0 && readEls[k] && readEls[k] === $('end-meaning-text')) readEls[k].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
     $('btn-again').focus({ preventScroll: true });
     window.GAME.lastEnding = id;
   }
@@ -541,5 +552,5 @@
     document.body.dataset.ready = '1';
     setTimeout(openVeil, 250);
   });
-  window.GAME = { get state() { return st; }, found, taken };
+  window.GAME = { get state() { return st; }, found, taken, showEnding };
 })();
