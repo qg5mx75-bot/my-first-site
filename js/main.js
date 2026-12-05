@@ -1,6 +1,6 @@
 // Story flow: seven decision points, five mini-games, eight endings.
 (function () {
-  const $ = UI.$; const { STANCE_LINES, ENDINGS, GUESSES, oasisText, VAN } = STORY;
+  const $ = UI.$; const { STANCE_LINES, ENDINGS, GUESSES, oasisText } = STORY;
   const qs = new URLSearchParams(location.search);
   const TEST = qs.has('test');
   if (TEST) { WORLD.fast = 0.03; UI.fast = true; UI.auto = true; }
@@ -17,7 +17,7 @@
 
   // ---------- state ----------
   let st;
-  function freshState() { return { will: 10, dignity: 5, obedience: 0, guess: null, stance: null, name: 'Participant', path: [], ids: [], strikes: 0, vanReason: null }; }
+  function freshState() { return { will: 10, dignity: 5, obedience: 0, guess: null, stance: null, name: 'Participant', path: [], ids: [] }; }
   function adjust(ch) {
     for (const k of Object.keys(ch)) {
       const before = st[k]; st[k] = Math.max(0, Math.min(10, st[k] + ch[k])); const d = st[k] - before;
@@ -28,56 +28,20 @@
   }
   function record(dec, optId, label) { st.ids.push(dec, optId); st.path.push(label); taken.add(dec); taken.add(optId); saveProgress(); }
 
-  // ---------- breaking the rules while you walk ----------
-  // When you are caught (falling behind, overtaking the guide, wandering off), the story stops at its next beat
-  // and the van ending takes over.
-  class VanCall { constructor(reason) { this.reason = reason; } }
-  let vanCall = null;
-  const guard = () => { if (vanCall) throw new VanCall(vanCall); };
-  const guarded = f => async (...a) => { guard(); const r = await f(...a); guard(); return r; };
-  const WARN = { behind: ['Keep up!', 'You are falling behind'], ahead: ['Behind me!', 'Never walk ahead of the guide'], away: ['Back in line!', 'You left the line'] };
-  WORLD.onRule = (kind, level) => {
-    if (!st || vanCall || !document.body.classList.contains('playing')) return;
-    const g = guide();
-    if (level === 'warn') {
-      st.strikes++;
-      if (g && g.c.visible) UI.bubble(g, WARN[kind][0], 2200, null, 'guide');
-      SFX.whistle(false); UI.event(`${WARN[kind][1]} · warning ${st.strikes}/3`, 'warn', 'whistle');
-      if (st.strikes >= 3) WORLD.onRule(kind, 'van');
-      return;
-    }
-    vanCall = kind; WORLD.ctl.rules = false; WORLD.ctl.caught = true; UI.interrupt();
-  };
-  // no mini-game may open once you have been caught
-  ['silence', 'rhythm', 'pace', 'nightRun', 'schools'].forEach(k => { const f = MG[k]; MG[k] = (...a) => { guard(); return f(...a).then(r => { guard(); return r; }); }; });
-  async function vanEnding(reason) {
-    const V = VAN[reason]; st.vanReason = reason; WORLD.ctl.rules = false;
-    UI.clearBubbles(); if (window.VOICES) VOICES.stop();
-    if (!$('mg').classList.contains('hidden')) $('mg-skip').click();
-    await WORLD.whistle(true);
-    await UI.say(V.text[1].match(/“(.*)”/)[1], { kind: 'say', who: 'guide', person: guide() });
-    UI.hideNarr();
-    if (!$('mg').classList.contains('hidden')) $('mg-skip').click();
-    WORLD.setSpeed(0);
-    await WORLD.sendToVan([me()], { stay: true });
-    record('VAN', 'van-' + reason, V.title);
-    return V.end;
-  }
-
   // ---------- shorthand ----------
-  const N = guarded(t => UI.say(t));
+  const N = t => UI.say(t);
   const gesture = async (person, run) => {
     const canTalk = person && !person.act && ['stand', 'sit'].includes(person.pose);
     if (canTalk) WORLD.act(person, 'talk');
     try { return await run(); } finally { if (canTalk && person.act === 'talk') WORLD.act(person, null); }
   };
-  const G = guarded(t => gesture(guide(), () => UI.say(t, { kind: 'say', who: 'guide', person: guide() })));
-  const Q = guarded((who, t, person) => gesture(person, () => UI.say(t, { kind: 'say', who, person })));
+  const G = t => gesture(guide(), () => UI.say(t, { kind: 'say', who: 'guide', person: guide() }));
+  const Q = (who, t, person) => gesture(person, () => UI.say(t, { kind: 'say', who, person }));
   // No dice: an action succeeds when the matching stat is high enough (dc 11 needs 5, dc 12 needs 6, dc 8 needs 2).
   const check = (stat, dc) => st[stat] >= dc - 6;
-  const TH = guarded(t => UI.say(t, { kind: 'think' }));
+  const TH = t => UI.say(t, { kind: 'think' });
   const T = (t, ms) => UI.thought(t, ms);
-  const wait = guarded(ms => WORLD.wait(ms));
+  const wait = ms => WORLD.wait(ms);
   const P = i => WORLD.person(i);
   const me = () => WORLD.player();
   const guide = () => WORLD.guide();
@@ -85,7 +49,6 @@
   // let every line already queued be said in full before the scene moves on (instant when voices are off)
   const hush = (min = 0) => wait(Math.max(min, window.VOICES ? VOICES.until() : 0));
   const decide = async (dec, prompt, opts) => {
-    guard();
     const i = await UI.choose(prompt, opts);
     record(dec, opts[i].id, opts[i].short || opts[i].t);
     if (WORLD.player() && WORLD.player().c.visible) UI.burst(WORLD.player(), '#f3cf7a');
@@ -109,7 +72,7 @@
     const mf = WORLD.matchFlare;
     WORLD.matchFlare = p => { UI.burst(p, '#ffa040'); UI.event('A match flares', 'warn', 'flame'); return mf(p); };
     const vd = WORLD.vanDriveOff;
-    WORLD.vanDriveOff = () => { WORLD.ctl.rules = false; UI.event('The guide is gone', 'big', 'van'); return vd(); };
+    WORLD.vanDriveOff = () => { UI.event('The guide is gone', 'big', 'van'); return vd(); };
   })();
 
   // ---------- scenes ----------
@@ -243,28 +206,35 @@
     WORLD.setTime(0.47, 30000);
     WORLD.showRock(TEST ? 0.15 : 0.95);
     await N('In the distance loomed a mighty rock, like the head of the Sphinx from behind.');
-    await G('Keep up! Nobody falls behind, and nobody walks ahead of me.');
-    const r = await MG.pace();
-    if (r.score >= 70) { adjust({ will: 1 }); T('You kept your place the whole way. Your legs burn, but your will holds.'); }
-    else if (r.score < 40) { adjust({ will: -1 }); T('The line kept slipping away from you. How long can you keep this up?'); }
-    else T('Not perfect, but you are still in the line.');
     const deadline = Date.now() + (TEST ? 300 : 9000);
-    while (WORLD.rockScreenX() > WORLD.guideHome().x + WORLD.M.charH * 1.3 && Date.now() < deadline) { guard(); await new Promise(r => setTimeout(r, 50)); }
+    while (WORLD.rockScreenX() > WORLD.guideHome().x + WORLD.M.charH * 1.3 && Date.now() < deadline) await new Promise(r => setTimeout(r, 50));
     await WORLD.whistle();
     WORLD.setSpeed(0);
-    await G('We will sit here to rest.');
+    await G('We will sit here to rest and have lunch.');
     sitAll(true);
+    WORLD.activePeople().forEach(p => { if (!p.player && Math.random() < 0.7) WORLD.act(p, 'eat', 0, Math.random() * 1.7); });
     const smoker = P(4), laugher = P(5);
-    await wait(1200); WORLD.act(smoker, null); bub(smoker, 'May I smoke a cigarette here?', 2400, 'man'); setTimeout(() => WORLD.act(smoker, 'smoke'), 900);
-    await hush(1800); bub(guide(), 'Go to the van!', 2200, 'guide');
-    await hush(1600); SFX.laugh(); WORLD.act(laugher, 'laugh', 2.2); UI.bubble(laugher, 'Ha! Ha!', 1500, null, 'laugher');
-    await hush(1500); bub(guide(), 'And you too, at once.', 2400, 'guide');
-    await hush(1500); smoker.pose = 'stand'; laugher.pose = 'stand'; WORLD.act(laugher, null);
-    await WORLD.sendToVan([smoker, laugher]);
+    const events = (async () => {
+      await wait(2500); WORLD.act(smoker, null); bub(smoker, 'May I smoke a cigarette here?', 2400, 'man'); setTimeout(() => WORLD.act(smoker, 'smoke'), 900);
+      await hush(1800); bub(guide(), 'Go to the van!', 2200, 'guide');
+      await hush(1600); SFX.laugh(); WORLD.act(laugher, 'laugh', 2.2); UI.bubble(laugher, 'Ha! Ha!', 1500, null, 'laugher');
+      await hush(1500); bub(guide(), 'And you too, at once.', 2400, 'guide');
+      await hush(1500); smoker.pose = 'stand'; laugher.pose = 'stand'; WORLD.act(laugher, null);
+      await WORLD.sendToVan([smoker, laugher]);
+    })();
+    const r = await MG.lunch([
+      { at: 2.5, text: '“May I smoke a cigarette here?” one of us asks innocently.' },
+      { at: 4.3, text: '“Go to the van!” the guide replies calmly.' },
+      { at: 5.9, text: 'The man next to him lets out a sarcastic laugh.' },
+      { at: 7.4, text: '“And you too, at once.”' }]);
+    if (r.eaten >= 4) adjust({ will: 1 });
+    T(r.eaten >= 4 ? 'You ate with great appetite.' : 'It is hard to swallow under his stare.');
+    await events;
     await N('The laugh is still in the air. It rises in your own throat…');
     const straight = await check('obedience', 8, 'Keep a straight face');
     if (straight) T('Your face shows nothing.');
     else { adjust({ dignity: -1 }); T('A smile escapes you. His eyes rest on you, cold.'); }
+    WORLD.activePeople().forEach(p => { if (p.act === 'eat') WORLD.act(p, null); });
     await WORLD.whistle(); sitAll(false); WORLD.setSpeed(1);
     const i = await decide('D4', 'Was this man an idealist or a sadist?', [
       { id: 'd4a', t: '“Rules are rules. He is only doing his duty.”', short: 'Rules are rules' },
@@ -312,12 +282,14 @@
     if (r.hits >= 3) adjust({ will: -2 }); else if (r.hits >= 2) adjust({ will: -1 }); else if (r.hits === 0) adjust({ will: 1 });
     T('Only good fortune could ever win this race.');
     await WORLD.whistle(true); WORLD.setSpeed(0);
-    await G('Rest, and then sleep. At midnight we continue the march. Two hours later your cards will be collected. We reach our destination at sunrise.');
+    await G('Dinner and then sleep. At midnight we continue the march. Two hours later your cards will be collected. We reach our destination at sunrise.');
     WORLD.campSetup();
     sitAll(true);
     const youth = P(10); const g = guide();
     youth.mode = 'free'; youth.pose = 'sit';
+    WORLD.activePeople().forEach(p => { if (!p.player && p !== youth && Math.random() < 0.5) WORLD.act(p, 'eat', 0, Math.random() * 1.7); });
     WORLD.act(youth, 'drink', 2.5); await wait(2600);
+    WORLD.activePeople().forEach(p => { if (p.act === 'eat') WORLD.act(p, null); });
     g.mode = 'free'; g.dir = -1; g.forceWalk = 1;
     await WORLD.tween({ targets: g, x: youth.x + WORLD.M.charH * 0.55, duration: 1600 }); g.forceWalk = 0;
     await G('You’ve got a hip flask and you’ve had two sips from it. Go to the van!');
@@ -437,8 +409,7 @@
   }
 
   async function showEnding(id) {
-    const V = st && st.vanReason ? VAN[st.vanReason] : null;
-    const E = V ? Object.assign({}, ENDINGS[id], { title: V.title, text: V.text, meaning: V.meaning, night: false }) : ENDINGS[id];
+    const E = ENDINGS[id];
     found.add(id); taken.add(id); saveProgress();
     UI.hideNarr(); UI.clearBubbles();
     await endingScene(id);
@@ -480,11 +451,8 @@
     st = freshState(); st.name = ($('sign-name').value || '').trim() || 'Participant'; UI.playerName = st.name; UI.slapped = false;
     UI.renderMeters(st); $('meters').classList.remove('hidden');
     WORLD.resetCast(); document.body.classList.add('playing');
-    vanCall = null; WORLD.ctl.rules = true; WORLD.ctl.caught = false;
     let end = null;
-    try { for (const sc of [s1, s2, s3, s4, s5, s6, s7]) { UI.clearBubbles(); end = await sc(); if (end) break; } }
-    catch (e) { if (!(e instanceof VanCall)) throw e; end = await vanEnding(e.reason); }
-    WORLD.ctl.rules = false; vanCall = null;
+    for (const sc of [s1, s2, s3, s4, s5, s6, s7]) { end = await sc(); if (end) break; }
     running = false; document.body.classList.remove('playing');
     await showEnding(end);
   }
@@ -546,11 +514,6 @@
   $('btn-mute').setAttribute('aria-pressed', SFX.isMuted());
   $('btn-mute').addEventListener('click', () => { SFX.init(); const m = !SFX.isMuted(); SFX.setMuted(m); if (m) VOICES.stop(); $('btn-mute').setAttribute('aria-pressed', m); });
   const unlock = () => { SFX.init(); VOICES.prime(); };
-  // camera: first person (default) or the side view
-  const setView = v => { WORLD.setView(v); $('btn-view').setAttribute('aria-pressed', v); $('btn-view').title = v ? 'Camera: first person (C to switch)' : 'Camera: side view (C to switch)'; };
-  setView(WORLD.fp);
-  $('btn-view').addEventListener('click', () => setView(!WORLD.fp));
-  document.addEventListener('keydown', e => { if ((e.key === 'c' || e.key === 'C') && !e.target.closest('input')) setView(!WORLD.fp); });
   const setVoice = v => { VOICES.setEnabled(v); $('btn-voice').setAttribute('aria-pressed', v); $('btn-voice').classList.toggle('off', !v); };
   if (!VOICES.ok) $('btn-voice').hidden = true; else setVoice(VOICES.isEnabled());
   $('btn-voice').addEventListener('click', () => setVoice(!VOICES.isEnabled()));

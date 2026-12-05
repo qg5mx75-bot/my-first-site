@@ -44,10 +44,6 @@ const url = 'file://' + path.resolve(__dirname, '..', 'index.html') + '?test=1';
     ['You copy him step for step, like a machine.', 'You held your tongue.', 'Don’t laugh. Don’t laugh.', 'Where is he taking us?! Just ask him!'].forEach(t => addW('you', t));
     ['Psst… psst…', 'Hey… what did you guess?', 'Psst!', 'Your guess?'].forEach(t => addW('neighbour', t));
     MG.GROUPS.forEach(g => g.lines.forEach(t => addW('crowd', t)));
-    Object.values(STORY.VAN).forEach(V => { V.text.forEach(add); add(V.meaning); addW('guide', V.text[1].match(/“(.*)”/)[1]); });
-    ['Keep up!', 'Behind me!', 'Back in line!', 'Keep up! Nobody falls behind, and nobody walks ahead of me.', 'We will sit here to rest.',
-      'Rest, and then sleep. At midnight we continue the march. Two hours later your cards will be collected. We reach our destination at sunrise.'].forEach(t => addW('guide', t));
-    ['You kept your place the whole way. Your legs burn, but your will holds.', 'The line kept slipping away from you. How long can you keep this up?', 'Not perfect, but you are still in the line.'].forEach(t => addW('you', t));
     return out;
   }, fromMain);
   extra.forEach(l => lines.set(l.key, l));

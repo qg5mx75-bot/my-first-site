@@ -30,9 +30,6 @@
       <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></button>
     <button id="btn-map" class="icon-btn" title="Story map" aria-label="Story map">
       <svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="5" rx="1"/><rect x="3" y="16.5" width="6" height="5" rx="1"/><rect x="15" y="16.5" width="6" height="5" rx="1"/><path d="M12 7.5v4M6 16.5v-5h12v5"/></svg></button>
-    <button id="btn-view" class="icon-btn" title="Camera: first person / side (C)" aria-label="Switch camera view" aria-pressed="true">
-      <svg class="eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg>
-    </button>
     <button id="btn-motion" class="icon-btn" title="Reduce motion" aria-label="Reduce motion" aria-pressed="false">
       <svg viewBox="0 0 24 24"><path d="M3 12h3l3-7 4 14 3-7h5"/></svg></button>
     <button id="btn-voice" class="icon-btn" title="Character voices (V)" aria-label="Character voices" aria-pressed="true">
@@ -42,11 +39,6 @@
   </div>
 </header>
 <div id="scene-label" aria-live="polite"></div>
-<div id="danger" aria-hidden="true"></div>
-<div id="stam" aria-hidden="true" title="Stamina"><i></i></div>
-<div id="move-hint" aria-live="polite"></div>
-<div id="joy" aria-label="Walk" role="slider"><i></i></div>
-<button id="runbtn" aria-label="Run">RUN</button>
 
 <!-- Dialogue (Baldur's Gate–style) -->
 <section id="narr" class="hidden" aria-live="polite">
@@ -56,7 +48,7 @@
     <p id="narr-text"></p>
     <ol id="choices" class="hidden" aria-label="Choices"></ol>
   </div>
-  <div id="narr-next" aria-hidden="true"><i></i></div>
+  <div id="narr-next" aria-hidden="true">continue ▸</div>
 </section>
 <div id="letterbox" aria-hidden="true"><i></i><i></i></div>
 <div id="chapter" class="hidden" aria-live="polite"><div class="ch-in"><p class="ch-num"></p><div class="ch-orn"></div><h2 class="ch-title"></h2><p class="ch-time"></p></div></div>
@@ -82,7 +74,7 @@
       <button id="btn-title-map" class="ghost">Story map</button>
     </div>
     <p id="found-title" class="found"></p>
-    <p class="keys">Mouse or touch · <b>1–3</b> choose · <b>WASD</b> move · <b>Shift</b> run · drag to look · <b>Space</b> skip · <b>M</b> mute · <b>V</b> voices · <b>C</b> camera</p>
+    <p class="keys">Mouse or touch · <b>1–3</b> choose · <b>Space</b> continue · <b>M</b> mute · <b>V</b> voices</p>
     <p class="credit">Story translated by Rasheed El-Enany</p>
   </div>
 </section>
@@ -158,9 +150,7 @@
 <script src="js/voice-clips.js"></script>
 <script src="js/voices.js"></script>
 <script src="js/world.js"></script>
-<script src="js/fpview.js"></script>
 <script src="js/ui.js"></script>
-<script src="js/controls.js"></script>
 <script src="js/minigames.js"></script>
 <script src="js/endings-fx.js"></script>
 <script src="js/main.js"></script>
